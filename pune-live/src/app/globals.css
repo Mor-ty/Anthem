@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  /* Pune Live palette — dark navy foundation, warm off-white, electric violet */
+  --color-ink-950: #070b16;
+  --color-ink-900: #0b1120;
+  --color-ink-800: #111a30;
+  --color-ink-700: #1a2540;
+  --color-ink-600: #26324f;
+  --color-ink-500: #3a4a6e;
+  --color-ink-400: #64748f;
+  --color-ink-300: #93a1bd;
+  --color-ink-200: #c3cbdd;
+  --color-ink-100: #e2e7f2;
+
+  --color-cream-50: #faf7f1;
+  --color-cream-100: #f4efe6;
+  --color-cream-200: #eae2d3;
+  --color-cream-300: #d9cdb8;
+
+  --color-violet-300: #c4b5fd;
+  --color-violet-400: #a78bfa;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  --color-violet-700: #6d28d9;
+  --color-violet-800: #5b21b6;
+  --color-violet-900: #4c1d95;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif-accent: var(--font-instrument-serif), Georgia, serif;
+
+  --animate-marquee: marquee 32s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-cream-50);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--color-violet-600);
+  color: var(--color-cream-50);
+}
+
+/* Subtle grain texture for dark surfaces */
+.texture-grain {
+  background-image: radial-gradient(
+      circle at 1px 1px,
+      rgb(255 255 255 / 0.04) 1px,
+      transparent 0
+    );
+  background-size: 22px 22px;
+}
+
+/* Violet glow used behind hero / CTA bands */
+.glow-violet {
+  background: radial-gradient(
+    ellipse 60% 50% at 50% 0%,
+    rgb(124 58 237 / 0.28),
+    transparent 70%
+  );
+}
