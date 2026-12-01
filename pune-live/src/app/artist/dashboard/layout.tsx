@@ -1,9 +1,35 @@
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { redirect } from "next/navigation";
 
-export default function ArtistDashboardLayout({
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { createClient } from "@/lib/supabase/server";
+
+// Auth guard reads cookies() — this route is dynamic by definition.
+export const instant = false;
+
+export default async function ArtistDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/artist/login");
+  }
+
+  // Artists must complete onboarding before reaching the dashboard.
+  const { data: artist } = await supabase
+    .from("artist_profiles")
+    .select("id")
+    .eq("owner_id", user.id)
+    .maybeSingle();
+
+  if (!artist) {
+    redirect("/artist/onboarding");
+  }
+
   return <DashboardShell>{children}</DashboardShell>;
 }
