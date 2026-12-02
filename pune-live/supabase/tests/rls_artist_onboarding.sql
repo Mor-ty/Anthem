@@ -7,10 +7,12 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(14);
+select plan(19);
 
 -- ---------------------------------------------------------------------------
--- Fixtures: two artists + one admin
+-- Fixtures: two artists + one admin. Runs as the migration role with no JWT
+-- claims, so auth.uid() is null and privileged guards bypass (intended for
+-- out-of-band provisioning). handle_new_user creates profiles normally.
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email)
 values
@@ -67,7 +69,7 @@ select lives_ok(
 select throws_ok(
   $$update public.artist_profiles set verification_status = 'verified' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
   'P0001',
-  'verification_status can only be changed by an admin',
+  'Only admins can change verification status',
   'owner cannot self-verify'
 );
 
@@ -75,7 +77,7 @@ select throws_ok(
 select throws_ok(
   $$update public.artist_profiles set owner_id = '22222222-2222-2222-2222-222222222222' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
   'P0001',
-  'owner_id cannot be changed',
+  'Artist profile ownership cannot be transferred',
   'owner cannot reassign owner_id'
 );
 
@@ -96,13 +98,17 @@ select is(
   'verified profile is publicly readable'
 );
 
--- 7. Cross-user cannot update another artist
-select throws_ok(
-  $$update public.artist_profiles set bio = 'hacked' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
-  '42501',
-  null,
-  'cross-user update is denied'
+-- 7. Cross-user cannot update another artist.
+-- RLS USING filters the row silently (0 rows affected). Assert as the owner
+-- afterwards since artist B cannot read artist A's pending profile.
+update public.artist_profiles set bio = 'hacked' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+select pg_temp.become('11111111-1111-1111-1111-111111111111');
+select is(
+  (select bio from public.artist_profiles where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  'updated',
+  'cross-user update is denied (row unchanged)'
 );
+select pg_temp.become('22222222-2222-2222-2222-222222222222');
 
 -- 8. Cross-user cannot insert members for another artist
 select throws_ok(
@@ -112,22 +118,18 @@ select throws_ok(
   'cross-user member insert is denied'
 );
 
--- 9. Cross-user cannot delete another artist's availability
+-- 9. Cross-user cannot delete another artist's availability.
+-- Artist A attempts to delete artist B's row; RLS filters silently.
+select pg_temp.become('11111111-1111-1111-1111-111111111111');
+delete from public.artist_availability where artist_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 select is(
   (select count(*)::int from public.artist_availability
    where artist_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
   1,
-  'other artist cannot see availability rows of a verified artist'
-);
-select throws_ok(
-  $$delete from public.artist_availability where artist_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'$$,
-  '42501',
-  null,
-  'cross-user availability delete is denied'
+  'cross-user availability delete is denied (row unchanged)'
 );
 
 -- 10. Owner can manage own child rows
-select pg_temp.become('11111111-1111-1111-1111-111111111111');
 select lives_ok(
   $$insert into public.artist_members (artist_id, name, role) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Member A', 'Keys')$$,
   'owner can add members'
@@ -179,7 +181,7 @@ select lives_ok(
 select throws_ok(
   $$update public.profiles set role = 'admin' where id = '11111111-1111-1111-1111-111111111111'$$,
   'P0001',
-  'role can only be changed by an admin',
+  'Only admins can change user roles',
   'user cannot self-promote to admin'
 );
 

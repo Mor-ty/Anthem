@@ -50,6 +50,8 @@ src/
     artist/(auth)/      # login & signup (shared split-screen layout)
     artist/onboarding/  # 6-step artist onboarding wizard
     artist/dashboard/   # artist dashboard shell + pages (guarded)
+                       #   /availability — blocked-dates calendar manager
+    admin/              # founder admin console (admin-role guarded)
   components/
     ui/                 # design system primitives (button, input, card, …)
     layout/             # site header/footer, dashboard shell, logo
@@ -57,9 +59,12 @@ src/
     landing/            # landing page sections
     auth/               # auth forms + Zod schemas
     onboarding/         # wizard steps, schemas, payload builder, server action
+    availability/       # blocked-dates calendar + dashboard manager + action
+    admin/              # review action + zod schema
     dashboard/          # dashboard widgets (empty states, …)
   lib/
     utils.ts            # cn() helper
+    auth/admin.ts       # requireAdmin() server-side guard
     supabase/           # browser + server Supabase clients
   types/
     database.ts         # row + payload types mirroring the SQL schema
@@ -92,6 +97,15 @@ Schema lives in `supabase/migrations/` and is applied in order:
 4. `…000004_storage_and_onboarding_rpc.sql` — `artist-portfolio` storage
    bucket with path-scoped policies and the `submit_artist_onboarding`
    RPC that writes the whole profile atomically.
+5. `…000005_admin_review.sql` — verification metadata (`submitted_at`,
+   `verified_at`, `verified_by`, `rejection_reason`, `suspended_at`,
+   `suspended_by`), the `suspended` status, `admin_audit_logs`, and the
+   `admin_review_artist` RPC that applies approve/reject/suspend
+   atomically with audit logging.
+6. `…000006_onboarding_enhancements.sql` — `performance_formats` array +
+   `base_latitude`/`base_longitude` on `artist_profiles`, profile-link
+   columns on `artist_members`, the private `artist_blocked_dates` table
+   (owner/admin RLS), and an updated `submit_artist_onboarding` RPC.
 
 Apply with the Supabase CLI:
 
@@ -112,9 +126,10 @@ on conflict (name) do nothing;
 
 ### RLS tests
 
-`supabase/tests/rls_artist_onboarding.sql` is a pgTAP suite covering owner
-CRUD, cross-user denial, public visibility of verified profiles, admin
-verification, and privileged-column guards. Run it against a linked project:
+`supabase/tests/` contains pgTAP suites covering owner CRUD, cross-user
+denial, public visibility of verified profiles, admin verification,
+privileged-column guards, the admin review workflow, and blocked-dates
+privacy. Run them against a linked project:
 
 ```bash
 supabase test db
@@ -128,6 +143,53 @@ Form; the final step calls the `submit_artist_onboarding` server action, which
 re-validates the payload and invokes the Postgres RPC in a single transaction.
 New profiles start as `verification_status = 'pending'`; `/artist/dashboard`
 redirects users without an artist profile back to onboarding.
+
+Enhancements on top of the base flow:
+
+- **Location** — Google Places Autocomplete fills `base_location` and stores
+  `base_latitude`/`base_longitude` (requires `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`;
+  falls back to plain text without it).
+- **Genres** — Pune-prioritised ordering (Acoustic, Bollywood, Indie, Rock,
+  Sufi, Devotional first) with search across the full catalogue.
+- **Formats** — multi-select performance formats stored in
+  `performance_formats` (the legacy `performance_format` column mirrors the
+  first selection for backward compatibility).
+- **Members** — optional Instagram / YouTube / profile URLs per member,
+  validated as http(s) URLs.
+- **Availability** — calendar-based blocked dates (private ranges with
+  optional notes) managed at `/artist/dashboard/availability`; artists are
+  open by default and only blocked ranges are stored. Specific time slots
+  remain available as an optional extra.
+
+## Admin console
+
+`/admin/dashboard`, `/admin/artists` and `/admin/artists/[id]` are protected by
+`requireAdmin()` (`src/lib/auth/admin.ts`), which re-reads the caller's
+`profiles.role` server-side on every request — non-admins are redirected to
+the artist dashboard.
+
+Review actions go through the `admin_review_artist` RPC, which enforces the
+admin check in Postgres, applies the status transition and writes an
+`admin_audit_logs` row in one transaction. Rejection requires a reason; the
+reason is stored on the artist profile and shown on their dashboard.
+Suspension sets `verification_status = 'suspended'`, which removes public
+discoverability (all public-read policies require `verified`) without
+deleting data.
+
+### Provisioning the founder admin
+
+There is no public path to the admin role. After signing up normally, run
+this once against your database (SQL editor or `supabase db execute`):
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = '<founder-auth-user-uuid>';
+```
+
+The `profiles_guard_role` trigger permits this only when executed by an
+existing admin or via a privileged DB session (e.g. the SQL editor), so it
+cannot be done from the app.
 
 ## Notes
 

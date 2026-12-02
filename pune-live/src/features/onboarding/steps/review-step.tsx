@@ -65,7 +65,7 @@ export function ReviewStep({
               </span>
             }
           />
-          <Row label="Format" value={data.performance_format} />
+          <Row label="Formats" value={data.performance_formats.join(", ")} />
           <Row label="Set length" value={`${data.performance_duration_minutes} min`} />
           {data.members.length > 0 && (
             <Row
@@ -111,7 +111,8 @@ export function ReviewStep({
         </div>
         <dl className="divide-y divide-ink-50 px-5">
           <Row label="Portfolio items" value={data.portfolio.length} />
-          <Row label="Availability slots" value={data.availability.length} />
+          <Row label="Blocked date ranges" value={data.blocked_dates.length} />
+          <Row label="Time slots" value={data.availability.length} />
         </dl>
       </div>
 

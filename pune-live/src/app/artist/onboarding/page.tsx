@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 import { OnboardingWizard } from "@/features/onboarding/onboarding-wizard";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function OnboardingPage() {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
@@ -21,14 +23,15 @@ export default async function OnboardingPage() {
     redirect("/artist/login");
   }
 
-  // If the artist already has a profile, send them to the dashboard.
+  // Existing profiles go to the dashboard — except rejected artists, who
+  // must be able to edit and resubmit.
   const { data: existing } = await supabase
     .from("artist_profiles")
-    .select("id")
+    .select("id, verification_status")
     .eq("owner_id", user.id)
     .maybeSingle();
 
-  if (existing) {
+  if (existing && existing.verification_status !== "rejected") {
     redirect("/artist/dashboard");
   }
 

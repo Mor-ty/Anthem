@@ -21,13 +21,23 @@ const validBasic = {
   act_type: "band" as const,
   bio: "Acoustic folk collective",
   base_location: "Baner, Pune",
+  base_latitude: null,
+  base_longitude: null,
 };
 
 const validMusic = {
   genre_names: ["Indie", "Acoustic"],
-  performance_format: "acoustic" as const,
+  performance_formats: ["acoustic"] as ("acoustic" | "electric" | "unplugged" | "semi_acoustic" | "full_band" | "solo" | "duo" | "trio" | "fusion" | "dj")[],
   performance_duration_minutes: 90,
-  members: [{ name: "Aarav", role: "Vocals" }],
+  members: [
+    {
+      name: "Aarav",
+      role: "Vocals",
+      instagram_url: "",
+      youtube_url: "",
+      profile_url: "",
+    },
+  ],
 };
 
 const validPricing = {
@@ -223,7 +233,15 @@ describe("buildOnboardingPayload", () => {
   it("maps empty member roles and bio to null", () => {
     const data = validFormData();
     data.bio = "";
-    data.members = [{ name: "Aarav", role: "" }];
+    data.members = [
+      {
+        name: "Aarav",
+        role: "",
+        instagram_url: "",
+        youtube_url: "",
+        profile_url: "",
+      },
+    ];
     const payload = buildOnboardingPayload(data, artistId);
     expect(payload.artist.bio).toBeNull();
     expect(payload.members[0].role).toBeNull();
