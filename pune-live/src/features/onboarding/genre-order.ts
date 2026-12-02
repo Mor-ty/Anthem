@@ -1,8 +1,3 @@
-/**
- * Pune-prioritized genre ordering. Used by both onboarding and any future
- * profile editor so the display order is consistent everywhere.
- * Priority genres surface first (in this order); the rest are alphabetical.
- */
 export const PRIORITY_GENRES = [
   "Acoustic",
   "Bollywood",
@@ -12,6 +7,10 @@ export const PRIORITY_GENRES = [
   "Devotional",
 ] as const;
 
+/**
+ * Order genres for the onboarding picker: Pune-priority genres first
+ * (in the order above), everything else alphabetically.
+ */
 export function orderGenres<T extends { name: string }>(genres: T[]): T[] {
   const priorityIndex = new Map<string, number>(
     PRIORITY_GENRES.map((name, i) => [name.toLowerCase(), i])

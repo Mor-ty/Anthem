@@ -1,9 +1,15 @@
-import { connection } from "next/server";
+import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/layout/admin-shell";
 import { requireAdmin } from "@/lib/auth/admin";
 
-// Reads the session + profile on every request.
+export const metadata: Metadata = {
+  title: {
+    default: "Admin",
+    template: "%s · Pune Live Admin",
+  },
+};
+
 export const instant = false;
 
 export default async function AdminLayout({
@@ -11,12 +17,6 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await connection();
-  const { profile } = await requireAdmin();
-
-  return (
-    <AdminShell adminName={profile.full_name ?? "Founder"}>
-      {children}
-    </AdminShell>
-  );
+  await requireAdmin();
+  return <AdminShell>{children}</AdminShell>;
 }

@@ -23,17 +23,13 @@ const navItems = [
 ];
 
 function isActive(pathname: string, href: string) {
-  if (href === "/admin/dashboard") return pathname === href;
+  if (href === "/admin/dashboard") {
+    return pathname === href;
+  }
   return pathname.startsWith(href);
 }
 
-export function AdminShell({
-  adminName,
-  children,
-}: {
-  adminName: string;
-  children: React.ReactNode;
-}) {
+export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -45,7 +41,7 @@ export function AdminShell({
     if (supabase) {
       await supabase.auth.signOut();
     }
-    router.push("/");
+    router.push("/artist/login");
     router.refresh();
   }
 
@@ -54,7 +50,7 @@ export function AdminShell({
       <div className="flex h-16 items-center justify-between border-b border-ink-800 px-5">
         <div className="flex items-center gap-2.5">
           <Logo tone="light" />
-          <span className="rounded-full bg-violet-600/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-violet-300">
+          <span className="rounded-full bg-violet-600/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-violet-300">
             Admin
           </span>
         </div>
@@ -96,19 +92,6 @@ export function AdminShell({
       </nav>
 
       <div className="border-t border-ink-800 p-3">
-        <div className="mb-2 flex items-center gap-2.5 px-2 py-1.5">
-          <span className="flex size-8 items-center justify-center rounded-full bg-violet-600/20 text-violet-300">
-            <Music2 className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-cream-50">
-              {adminName}
-            </p>
-            <p className="text-[10px] uppercase tracking-wide text-ink-500">
-              Administrator
-            </p>
-          </div>
-        </div>
         <Button
           variant="ghost-light"
           className="w-full justify-start"
@@ -152,9 +135,8 @@ export function AdminShell({
             <Menu className="size-5" />
           </button>
           <div className="flex items-center gap-2 text-sm text-ink-500">
+            <Music2 className="size-4 text-violet-600" />
             <span className="font-medium text-ink-800">Admin console</span>
-            <span className="text-ink-300">/</span>
-            <span className="capitalize">{pathname.split("/").pop()}</span>
           </div>
         </header>
 

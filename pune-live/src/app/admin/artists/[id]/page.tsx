@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -15,7 +16,6 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReviewActions } from "@/features/admin/review-actions";
 import { requireAdmin } from "@/lib/auth/admin";
 import type {
@@ -28,7 +28,6 @@ import type {
   Profile,
   VerificationStatus,
 } from "@/types/database";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Artist review",
@@ -38,15 +37,23 @@ export const instant = false;
 
 const STATUS_META: Record<
   VerificationStatus,
-  { label: string; variant: "success" | "warning" | "outline" | "dark" }
+  { label: string; variant: "warning" | "success" | "outline" | "dark" }
 > = {
-  verified: { label: "Verified", variant: "success" },
   pending: { label: "Pending review", variant: "warning" },
+  verified: { label: "Verified", variant: "success" },
   rejected: { label: "Rejected", variant: "outline" },
   suspended: { label: "Suspended", variant: "dark" },
 };
 
-function formatDateTime(iso: string | null) {
+function formatFee(min: number | null, max: number | null): string {
+  const fmt = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+  if (min === null && max === null) return "—";
+  if (min !== null && max !== null) return `${fmt(min)} – ${fmt(max)}`;
+  if (min !== null) return `${fmt(min)}+`;
+  return `up to ${fmt(max!)}`;
+}
+
+function formatDateTime(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("en-IN", {
     day: "numeric",
@@ -57,37 +64,31 @@ function formatDateTime(iso: string | null) {
   });
 }
 
-function formatFee(min: number | null, max: number | null) {
-  if (min === null && max === null) return "Not set";
-  const fmt = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-  if (min !== null && max !== null) return `${fmt(min)} – ${fmt(max)}`;
-  if (min !== null) return `from ${fmt(min)}`;
-  return `up to ${fmt(max!)}`;
-}
-
 function Section({
   title,
   icon: Icon,
   children,
 }: {
   title: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex-row items-center gap-2">
+    <section className="rounded-2xl border border-ink-100 bg-white">
+      <div className="flex items-center gap-2 border-b border-ink-100 px-5 py-3">
         <Icon className="size-4 text-violet-600" />
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+        <h2 className="font-display text-sm font-semibold text-ink-900">
+          {title}
+        </h2>
+      </div>
+      <div className="p-5">{children}</div>
+    </section>
   );
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-1.5">
+    <div className="flex items-start justify-between gap-4 py-2">
       <dt className="text-sm text-ink-500">{label}</dt>
       <dd className="text-right text-sm font-medium text-ink-900">{value}</dd>
     </div>

@@ -1,40 +1,62 @@
 import { describe, expect, it } from "vitest";
 
-import { reviewArtistSchema } from "@/features/admin/schemas";
+import { adminReviewSchema } from "@/features/admin/schemas";
 
 const artistId = "123e4567-e89b-42d3-a456-426614174000";
 
-describe("reviewArtistSchema", () => {
+describe("adminReviewSchema", () => {
   it("accepts approve without a reason", () => {
     expect(
-      reviewArtistSchema.safeParse({ artistId, action: "approve" }).success
+      adminReviewSchema.safeParse({
+        artist_id: artistId,
+        action: "approve",
+      }).success
     ).toBe(true);
   });
 
-  it("accepts reject and suspend with optional reason", () => {
+  it("requires a reason for reject", () => {
     expect(
-      reviewArtistSchema.safeParse({ artistId, action: "reject", reason: "Incomplete bio" }).success
-    ).toBe(true);
-    expect(
-      reviewArtistSchema.safeParse({ artistId, action: "suspend" }).success
-    ).toBe(true);
-  });
-
-  it("rejects invalid actions and ids", () => {
-    expect(
-      reviewArtistSchema.safeParse({ artistId, action: "delete" }).success
-    ).toBe(false);
-    expect(
-      reviewArtistSchema.safeParse({ artistId: "not-a-uuid", action: "approve" }).success
-    ).toBe(false);
-  });
-
-  it("caps reason length", () => {
-    expect(
-      reviewArtistSchema.safeParse({
-        artistId,
+      adminReviewSchema.safeParse({
+        artist_id: artistId,
         action: "reject",
-        reason: "x".repeat(501),
+      }).success
+    ).toBe(false);
+    expect(
+      adminReviewSchema.safeParse({
+        artist_id: artistId,
+        action: "reject",
+        reason: "Portfolio links are broken",
+      }).success
+    ).toBe(true);
+  });
+
+  it("requires a reason for suspend", () => {
+    expect(
+      adminReviewSchema.safeParse({
+        artist_id: artistId,
+        action: "suspend",
+      }).success
+    ).toBe(false);
+    expect(
+      adminReviewSchema.safeParse({
+        artist_id: artistId,
+        action: "suspend",
+        reason: "Policy violation",
+      }).success
+    ).toBe(true);
+  });
+
+  it("rejects invalid actions and artist ids", () => {
+    expect(
+      adminReviewSchema.safeParse({
+        artist_id: artistId,
+        action: "delete",
+      }).success
+    ).toBe(false);
+    expect(
+      adminReviewSchema.safeParse({
+        artist_id: "not-a-uuid",
+        action: "approve",
       }).success
     ).toBe(false);
   });
