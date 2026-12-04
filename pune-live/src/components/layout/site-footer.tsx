@@ -14,13 +14,16 @@ const columns = [
   },
   {
     title: "Venues",
-    links: [{ href: "/#for-venues", label: "Book an artist" }],
+    links: [
+      { href: "/venue/signup", label: "Register your venue" },
+      { href: "/venue/login", label: "Venue login" },
+    ],
   },
   {
     title: "Product",
     links: [
       { href: "/#how-it-works", label: "How it works" },
-      { href: "/#gig-rescue", label: "Gig Rescue" },
+      { href: "/#why", label: "Why Pune Live" },
     ],
   },
 ];
@@ -59,7 +62,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-ink-800 pt-6 text-xs text-ink-500 sm:flex-row sm:items-center">
           <p>© <CopyrightYear /> Pune Live. All rights reserved.</p>
-          <p>Bookings, profiles and Gig Rescue — built for the live music scene.</p>
+          <p>Built in Pune for the live music scene.</p>
         </div>
       </div>
     </footer>
