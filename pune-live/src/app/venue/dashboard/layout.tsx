@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { VenueShell } from "@/components/layout/venue-shell";
 import { loadShellCounts } from "@/lib/shell-counts";
+import { readTheme } from "@/lib/theme";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -40,6 +41,7 @@ export default async function VenueDashboardLayout({
 
   return (
     <VenueShell
+      theme={await readTheme()}
       workspaceName={venue.business_name as string}
       unreadNotifications={counts.unread}
       pendingInvitations={counts.invitationBadge}

@@ -78,8 +78,7 @@ export function VenueOverview({ model: m }: { model: VenueOverviewModel }) {
                     <Th>Event</Th>
                     <Th>Date</Th>
                     <Th>Status</Th>
-                    <Th align="right">Invited</Th>
-                    <Th align="right">Accepted</Th>
+                    <Th align="right">Artists</Th>
                     <Th align="right">Budget</Th>
                   </tr>
                 </thead>
@@ -109,9 +108,9 @@ export function VenueOverview({ model: m }: { model: VenueOverviewModel }) {
                       <Td>
                         <StageBadge tone={e.stage.tone}>{e.stage.label}</StageBadge>
                       </Td>
-                      <Td align="right">{e.invited}</Td>
-                      <Td align="right" className={e.accepted ? "font-semibold text-ok" : undefined}>
-                        {e.accepted}
+                      <Td align="right" className="whitespace-nowrap">
+                        <span className={e.accepted ? "font-semibold text-ok" : "text-fg"}>{e.accepted}</span>
+                        <span className="text-fg-subtle"> / {e.invited} invited</span>
                       </Td>
                       <Td align="right" className="whitespace-nowrap text-fg">
                         {e.budget}

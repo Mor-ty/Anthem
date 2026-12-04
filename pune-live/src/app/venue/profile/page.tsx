@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { VenueShell } from "@/components/layout/venue-shell";
 import { VenueProfileForm } from "@/features/venue/venue-profile-form";
 import { loadShellCounts } from "@/lib/shell-counts";
+import { readTheme } from "@/lib/theme";
 import { createClient } from "@/lib/supabase/server";
 import type { VenuePerformance, VenueProfile } from "@/types/database";
 
@@ -49,7 +50,7 @@ export default async function VenueProfilePage() {
   const counts = await loadShellCounts(supabase, user.id, "venue");
 
   return (
-    <VenueShell workspaceName={venue.business_name} unreadNotifications={counts.unread} pendingInvitations={counts.invitationBadge}>
+    <VenueShell workspaceName={venue.business_name} theme={await readTheme()} unreadNotifications={counts.unread} pendingInvitations={counts.invitationBadge}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">

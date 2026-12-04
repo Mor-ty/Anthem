@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AudioLines, Bell, Ellipsis, LogOut, X } from "lucide-react";
+import { AudioLines, Bell, Ellipsis, LogOut, Moon, Sun, X } from "lucide-react";
 
 import {
   activeNavItem,
   isNavActive,
+  isThemedRoute,
   NAV,
   ROLE_META,
   type NavItem,
@@ -15,6 +16,7 @@ import {
 } from "@/components/layout/nav-config";
 import { createClient } from "@/lib/supabase/client";
 import { initials } from "@/lib/format";
+import { THEME_COOKIE, type Theme } from "@/lib/theme-shared";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,7 +32,7 @@ export function AppShell({
   role,
   children,
   workspaceName,
-  surface,
+  theme: initialTheme = null,
   unreadNotifications = 0,
   invitationBadge = 0,
   previewPath,
@@ -38,8 +40,8 @@ export function AppShell({
   role: ShellRole;
   children: React.ReactNode;
   workspaceName?: string;
-  /** Override the role's default surface (used while a role is mid-rollout). */
-  surface?: "console" | "studio";
+  /** Saved light/dark choice from the cookie; null = workspace default. */
+  theme?: Theme | null;
   unreadNotifications?: number;
   invitationBadge?: number;
   /** Design preview only: highlight nav as if on this path. */
@@ -53,7 +55,17 @@ export function AppShell({
   const items = NAV[role];
   const meta = ROLE_META[role];
   const current = activeNavItem(pathname, role);
-  const theme = surface ?? meta.surface;
+  const [themePref, setThemePref] = useState<Theme | null>(initialTheme);
+  const effectiveTheme: Theme = themePref ?? meta.defaultTheme;
+  // Pages not yet rebuilt on workspace tokens always render light.
+  const themable = previewPath !== undefined || isThemedRoute(pathname);
+  const theme = themable && effectiveTheme === "dark" ? "studio" : "console";
+
+  function toggleTheme() {
+    const next: Theme = effectiveTheme === "dark" ? "light" : "dark";
+    setThemePref(next);
+    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+  }
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- close sheet on navigation
@@ -187,9 +199,20 @@ export function AppShell({
               </li>
             </ol>
           </nav>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            disabled={!themable}
+            aria-pressed={theme === "studio"}
+            aria-label={theme === "studio" ? "Switch to light mode" : "Switch to dark mode"}
+            title={themable ? undefined : "Dark mode arrives on this page once it's redesigned"}
+            className="ml-auto flex size-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-sunken hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          >
+            {theme === "studio" ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+          </button>
           <Link
             href={meta.notifications}
-            className="relative ml-auto flex size-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-sunken hover:text-fg"
+            className="relative flex size-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-sunken hover:text-fg"
             aria-label={unreadNotifications > 0 ? `Notifications, ${unreadNotifications} unread` : "Notifications"}
           >
             <Bell className="size-[18px]" />

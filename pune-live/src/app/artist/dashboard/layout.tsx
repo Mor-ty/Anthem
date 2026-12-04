@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { loadShellCounts } from "@/lib/shell-counts";
+import { readTheme } from "@/lib/theme";
 import { createClient } from "@/lib/supabase/server";
 
 // Auth guard reads cookies() — this route is dynamic by definition.
@@ -48,6 +49,7 @@ export default async function ArtistDashboardLayout({
 
   return (
     <DashboardShell
+      theme={await readTheme()}
       workspaceName={artist.act_name as string}
       unreadNotifications={counts.unread}
       pendingInvitations={counts.invitationBadge}

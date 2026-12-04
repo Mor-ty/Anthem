@@ -12,6 +12,13 @@ resolve to different values under `data-surface="console"` or `data-surface="stu
 | Data | Tables, pipeline, schedule | Invitations, ticket-stub opportunity cards, calendar |
 | Accent | `#7546E8`: one primary action per view, selection, focus | same |
 
+## Light and dark
+Both workspaces support both modes. Defaults: Venue Console **light**, Artist Studio
+**dark**. The toggle in the top bar stores the choice in the `pl-theme` cookie, read on
+the server so there's no flash. Only pages rebuilt on the tokens switch
+(`THEMED_ROUTES` in `nav-config.ts`); older pages stay light and the toggle is disabled
+there with an explanation, until each page is migrated.
+
 ## Tokens (`pune-live/src/app/globals.css`)
 `canvas · sidebar · panel · sunken · line · line-strong · fg · fg-muted · fg-subtle ·
 accent(-hover/-soft/-fg) · ok · warn · bad · info (+ -soft)`; shadows `panel`, `raised`.

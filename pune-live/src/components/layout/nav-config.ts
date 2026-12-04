@@ -46,12 +46,12 @@ export const NAV: Record<ShellRole, NavItem[]> = {
 
 export const ROLE_META: Record<
   ShellRole,
-  { label: string; product: string; surface: "studio" | "console"; login: string; notifications: string; home: string }
+  { label: string; product: string; defaultTheme: "light" | "dark"; login: string; notifications: string; home: string }
 > = {
   artist: {
     label: "Artist",
     product: "Artist Studio",
-    surface: "studio",
+    defaultTheme: "dark",
     login: "/artist/login",
     notifications: "/artist/dashboard/notifications",
     home: "/artist/dashboard",
@@ -59,12 +59,22 @@ export const ROLE_META: Record<
   venue: {
     label: "Venue",
     product: "Venue Console",
-    surface: "console",
+    defaultTheme: "light",
     login: "/venue/login",
     notifications: "/venue/dashboard/notifications",
     home: "/venue/dashboard",
   },
 };
+
+/**
+ * Pages rebuilt on the workspace tokens, so they render correctly in both
+ * light and dark. Every other page stays light until it is migrated.
+ */
+export const THEMED_ROUTES = ["/venue/dashboard"];
+
+export function isThemedRoute(pathname: string): boolean {
+  return THEMED_ROUTES.includes(pathname);
+}
 
 export function isNavActive(pathname: string, href: string, role: ShellRole): boolean {
   if (href === ROLE_META[role].home) return pathname === href;

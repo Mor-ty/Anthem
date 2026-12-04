@@ -11,6 +11,7 @@ import { StageBadge } from "@/components/workspace/stage-badge";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { WsButton } from "@/components/workspace/ws-button";
 import { addDays } from "@/features/design-preview/fixtures";
+import { readTheme } from "@/lib/theme";
 import { assertDesignPreview } from "@/features/design-preview/guard";
 import { initials, puneToday } from "@/lib/format";
 
@@ -34,7 +35,7 @@ export default async function StudioPreview() {
     [addDays(today, 3)]: ["accent" as const],
   };
   return (
-    <AppShell role="artist" workspaceName="Blue Monsoon Trio" unreadNotifications={2} invitationBadge={3} previewPath="/artist/dashboard">
+    <AppShell theme={await readTheme()} role="artist" workspaceName="Blue Monsoon Trio" unreadNotifications={2} invitationBadge={3} previewPath="/artist/dashboard">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
         <p className="rounded-lg bg-warn-soft px-3 py-2 text-xs font-medium text-warn">
           Design preview · sample data. Studio pages are not rolled out yet.
