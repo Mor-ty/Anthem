@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, MapPin } from "lucide-react";
+import { ArrowLeft, MapPin, UserPlus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EventForm } from "@/features/venue/event-form";
 import { EventStatusActions } from "@/features/venue/event-status-actions";
+import { VenueInvitationList } from "@/features/invitations/venue-invitation-list";
+import { loadVenueInvitations } from "@/features/invitations/venue-queries";
+import { puneToday } from "@/lib/format";
 import {
   EVENT_STATUS_LABELS,
   EVENT_TYPE_LABELS,
@@ -58,6 +61,9 @@ export default async function EventDetailPage({
   ]);
 
   const editable = EDITABLE.includes(e.status);
+  const invitable =
+    ["submitted", "matching", "reviewing"].includes(e.status) && e.event_date >= puneToday();
+  const invitations = await loadVenueInvitations(supabase, { eventId: e.id });
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -153,6 +159,35 @@ export default async function EventDetailPage({
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+          <div>
+            <CardTitle>Artist invitations</CardTitle>
+            <p className="mt-1 text-sm text-ink-500">
+              {invitations.length === 0
+                ? invitable
+                  ? "Find verified artists and invite one or several — each responds independently."
+                  : e.status === "draft"
+                    ? "Submit this request to start inviting artists."
+                    : "New invitations can't be sent for this event."
+                : `${invitations.filter((i) => i.status === "accepted").length} accepted · ${invitations.filter((i) => i.status === "pending").length} awaiting reply`}
+            </p>
+          </div>
+          {invitable && (
+            <Button asChild>
+              <Link href={`/venue/dashboard/artists?event=${e.id}`}>
+                <UserPlus className="size-4" /> Find & invite artists
+              </Link>
+            </Button>
+          )}
+        </CardHeader>
+        {invitations.length > 0 && (
+          <CardContent className="py-0">
+            <VenueInvitationList rows={invitations} />
+          </CardContent>
+        )}
+      </Card>
 
       {editable && venue && (
         <div className="rounded-3xl border border-ink-100 bg-white p-5 shadow-sm sm:p-8">

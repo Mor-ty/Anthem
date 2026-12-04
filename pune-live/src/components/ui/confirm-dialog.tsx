@@ -22,6 +22,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   tone?: "default" | "danger";
   pending?: boolean;
+  /** Disable only the confirm button (e.g. until a checkbox is ticked). */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
 }
 
@@ -36,6 +38,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   tone = "default",
   pending = false,
+  confirmDisabled = false,
   onConfirm,
 }: ConfirmDialogProps) {
   return (
@@ -56,7 +59,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             onClick={onConfirm}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             className={
               tone === "danger" ? "bg-red-600 hover:bg-red-700 active:bg-red-800" : undefined
             }
