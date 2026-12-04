@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Ellipsis, LogOut, X } from "lucide-react";
+import { AudioLines, Bell, Ellipsis, LogOut, X } from "lucide-react";
 
-import { Logo } from "@/components/layout/logo";
 import {
   activeNavItem,
   isNavActive,
@@ -14,39 +13,50 @@ import {
   type NavItem,
   type ShellRole,
 } from "@/components/layout/nav-config";
-import { Button } from "@/components/ui/button";
-import { NotificationBell } from "@/features/notifications/notification-list";
 import { createClient } from "@/lib/supabase/client";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * One shell for artist and venue workspaces.
- * - Desktop: dark sidebar, slim top bar with the current section and bell.
- * - Mobile: bottom tab bar for the four primary destinations; everything
- *   else (and sign out) lives in a "More" sheet.
+ * Workspace shell shared by Venue Console and Artist Studio.
+ * The `surface` (light console / dark studio) only changes token values;
+ * layout and behaviour are identical.
+ *
+ * Desktop: 240px sidebar (product mark, workspace identity, grouped nav,
+ * notifications + sign out) and a 56px top bar with the breadcrumb.
+ * Mobile: bottom tab bar for primary destinations, the rest in "More".
  */
 export function AppShell({
   role,
   children,
+  workspaceName,
+  surface,
   unreadNotifications = 0,
   invitationBadge = 0,
+  previewPath,
 }: {
   role: ShellRole;
   children: React.ReactNode;
+  workspaceName?: string;
+  /** Override the role's default surface (used while a role is mid-rollout). */
+  surface?: "console" | "studio";
   unreadNotifications?: number;
   invitationBadge?: number;
+  /** Design preview only: highlight nav as if on this path. */
+  previewPath?: string;
 }) {
-  const pathname = usePathname();
+  const realPath = usePathname();
+  const pathname = previewPath ?? realPath;
   const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const items = NAV[role];
   const meta = ROLE_META[role];
   const current = activeNavItem(pathname, role);
+  const theme = surface ?? meta.surface;
 
   useEffect(() => {
-    // Close the sheet whenever navigation happens.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close sheet on navigation
     setMoreOpen(false);
   }, [pathname]);
 
@@ -60,7 +70,7 @@ export function AppShell({
 
   const badgeFor = (item: NavItem) => (item.badge === "invitations" ? invitationBadge : 0);
 
-  const navLink = (item: NavItem, variant: "side" | "sheet") => {
+  const navLink = (item: NavItem) => {
     const active = isNavActive(pathname, item.href, role);
     const badge = badgeFor(item);
     return (
@@ -69,86 +79,133 @@ export function AppShell({
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
-          variant === "side"
-            ? active
-              ? "bg-violet-600/15 text-cream-50"
-              : "text-ink-300 hover:bg-ink-800 hover:text-cream-50"
-            : active
-              ? "bg-violet-50 text-violet-800"
-              : "text-ink-700 hover:bg-cream-100"
+          "group flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors",
+          active
+            ? "bg-panel text-fg shadow-panel ring-1 ring-line"
+            : "text-fg-muted hover:bg-panel/60 hover:text-fg"
         )}
       >
         <item.icon
-          className={cn(
-            "size-[18px]",
-            variant === "side"
-              ? active ? "text-violet-400" : "text-ink-500"
-              : active ? "text-violet-600" : "text-ink-400"
-          )}
+          className={cn("size-4 shrink-0", active ? "text-accent-fg" : "text-fg-subtle group-hover:text-fg-muted")}
           aria-hidden
         />
-        {item.label}
-        {badge > 0 ? (
-          <span className="ml-auto rounded-full bg-violet-600 px-1.5 text-[11px] font-semibold text-cream-50">
+        <span className="truncate">{item.label}</span>
+        {badge > 0 && (
+          <span className="tabular ml-auto rounded-md bg-accent px-1.5 text-[11px] font-semibold leading-[18px] text-white">
             {badge}
           </span>
-        ) : (
-          variant === "side" &&
-          active && <span className="ml-auto size-1.5 rounded-full bg-violet-400" aria-hidden />
         )}
       </Link>
     );
   };
+
+  // Group nav: ungrouped items first ("Workspace"), then each named group.
+  const groups = new Map<string, NavItem[]>();
+  for (const i of items) {
+    const g = i.group ?? "Workspace";
+    groups.set(g, [...(groups.get(g) ?? []), i]);
+  }
 
   const secondary = items.filter((i) => !i.primary);
   const primary = items.filter((i) => i.primary);
   const moreActive = secondary.some((i) => isNavActive(pathname, i.href, role));
 
   return (
-    <div className="flex min-h-screen bg-cream-50">
+    <div data-surface={theme} className="flex min-h-screen bg-canvas text-fg">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
-        <div className="flex h-full flex-col bg-ink-950 text-ink-200">
-          <div className="flex h-16 items-center gap-2.5 border-b border-ink-800 px-5">
-            <Logo tone="light" />
-            <span className="rounded-full bg-violet-600/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-violet-300">
-              {meta.label}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-sidebar lg:flex">
+        <div className="flex h-14 items-center gap-2 px-4">
+          <Link href="/" className="flex items-center gap-2" aria-label="Pune Live home">
+            <span className="flex size-6 items-center justify-center rounded-md bg-accent text-white">
+              <AudioLines className="size-3.5" strokeWidth={2.4} aria-hidden />
             </span>
+            <span className="text-[14px] font-semibold tracking-tight text-fg">Pune Live</span>
+          </Link>
+          <span className="ml-auto rounded-md px-1.5 py-0.5 text-[10.5px] font-medium text-fg-subtle ring-1 ring-line">
+            {meta.product}
+          </span>
+        </div>
+
+        {workspaceName && (
+          <div className="mx-3 mb-2 flex items-center gap-2.5 rounded-lg border border-line bg-panel px-2.5 py-2 shadow-panel">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-fg text-[11px] font-semibold text-canvas">
+              {initials(workspaceName)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold text-fg">{workspaceName}</p>
+              <p className="text-[11px] text-fg-subtle">{meta.label} workspace</p>
+            </div>
           </div>
-          <nav className="flex-1 space-y-1 px-3 py-5" aria-label={`${meta.label} dashboard`}>
-            {items.map((i) => navLink(i, "side"))}
-          </nav>
-          <div className="border-t border-ink-800 p-3">
-            <Button variant="ghost-light" className="w-full justify-start" onClick={signOut} disabled={signingOut}>
-              <LogOut className="size-4" /> {signingOut ? "Signing out…" : "Sign out"}
-            </Button>
-          </div>
+        )}
+
+        <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label={meta.product}>
+          {[...groups.entries()].map(([g, list]) => (
+            <div key={g} className="mb-4">
+              <p className="t-eyebrow px-2.5 pb-1.5">{g}</p>
+              <div className="flex flex-col gap-0.5">{list.map(navLink)}</div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="flex flex-col gap-0.5 border-t border-line p-3">
+          <Link
+            href={meta.notifications}
+            className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-fg-muted transition-colors hover:bg-panel/60 hover:text-fg"
+          >
+            <Bell className="size-4 text-fg-subtle" aria-hidden /> Notifications
+            {unreadNotifications > 0 && (
+              <span className="tabular ml-auto rounded-md bg-sunken px-1.5 text-[11px] font-semibold text-fg ring-1 ring-line">
+                {unreadNotifications}
+              </span>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
+            className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-fg-muted transition-colors hover:bg-panel/60 hover:text-fg"
+          >
+            <LogOut className="size-4 text-fg-subtle" aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-ink-100 bg-cream-50/85 px-4 backdrop-blur-md sm:px-6 lg:h-16">
-          <div className="lg:hidden">
-            <Logo />
-          </div>
-          <p className="hidden items-center gap-2 text-sm lg:flex">
-            <span className="text-ink-400">{meta.label}</span>
-            <span className="text-ink-300" aria-hidden>/</span>
-            <span className="font-medium text-ink-800">{current?.label ?? "Dashboard"}</span>
-          </p>
-          <div className="ml-auto">
-            <NotificationBell href={meta.notifications} unread={unreadNotifications} />
-          </div>
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <Link href={meta.home} className="flex items-center gap-2 lg:hidden" aria-label={`${meta.product} home`}>
+            <span className="flex size-7 items-center justify-center rounded-md bg-accent text-white">
+              <AudioLines className="size-4" strokeWidth={2.4} aria-hidden />
+            </span>
+            <span className="text-[14px] font-semibold text-fg">{meta.product}</span>
+          </Link>
+          <nav aria-label="Breadcrumb" className="hidden text-[13px] lg:block">
+            <ol className="flex items-center gap-2">
+              <li className="text-fg-subtle">{workspaceName ?? meta.product}</li>
+              <li className="text-fg-subtle" aria-hidden>/</li>
+              <li className="font-medium text-fg" aria-current="page">
+                {current?.label ?? "Dashboard"}
+              </li>
+            </ol>
+          </nav>
+          <Link
+            href={meta.notifications}
+            className="relative ml-auto flex size-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-sunken hover:text-fg"
+            aria-label={unreadNotifications > 0 ? `Notifications, ${unreadNotifications} unread` : "Notifications"}
+          >
+            <Bell className="size-[18px]" />
+            {unreadNotifications > 0 && (
+              <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-canvas" aria-hidden />
+            )}
+          </Link>
         </header>
 
-        <main className="flex-1 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-8">{children}</main>
+        <main className="flex-1 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">{children}</main>
       </div>
 
       {/* Mobile tab bar */}
       <nav
-        aria-label={`${meta.label} primary`}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        aria-label={`${meta.product} primary`}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-5">
           {primary.map((item) => {
@@ -161,17 +218,17 @@ export function AppShell({
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors",
-                    active ? "text-violet-700" : "text-ink-500"
+                    active ? "text-accent-fg" : "text-fg-subtle"
                   )}
                 >
                   <item.icon className="size-5" aria-hidden />
                   <span className="max-w-full truncate">{item.label.replace("Discover ", "")}</span>
                   {badge > 0 && (
-                    <span className="absolute right-[22%] top-1.5 min-w-4 rounded-full bg-violet-600 px-1 text-center text-[10px] font-bold text-cream-50">
+                    <span className="absolute right-[22%] top-1.5 min-w-4 rounded-md bg-accent px-1 text-center text-[10px] font-bold text-white">
                       {badge}
                     </span>
                   )}
-                  {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-violet-600" aria-hidden />}
+                  {active && <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-accent" aria-hidden />}
                 </Link>
               </li>
             );
@@ -184,7 +241,7 @@ export function AppShell({
               aria-haspopup="dialog"
               className={cn(
                 "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium",
-                moreActive ? "text-violet-700" : "text-ink-500"
+                moreActive ? "text-accent-fg" : "text-fg-subtle"
               )}
             >
               <Ellipsis className="size-5" aria-hidden />
@@ -196,28 +253,28 @@ export function AppShell({
 
       {moreOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="More">
-          <div className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm" onClick={() => setMoreOpen(false)} aria-hidden />
-          <div className="pl-rise absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-pop)]">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <p className="font-display text-base font-semibold text-ink-900">More</p>
+          <div className="absolute inset-0 bg-black/50" onClick={() => setMoreOpen(false)} aria-hidden />
+          <div className="pl-rise absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line bg-panel p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-raised">
+            <div className="mb-1 flex items-center justify-between px-2.5">
+              <p className="text-[13px] font-semibold text-fg">{workspaceName ?? meta.product}</p>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                className="rounded-full p-2 text-ink-500 hover:bg-cream-100"
+                className="rounded-lg p-2 text-fg-muted hover:bg-sunken"
                 aria-label="Close"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <div className="flex flex-col gap-1">
-              {secondary.map((i) => navLink(i, "sheet"))}
+            <div className="flex flex-col gap-0.5">
+              {secondary.map(navLink)}
               <Link
                 href={meta.notifications}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink-700 hover:bg-cream-100"
+                className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-fg-muted hover:bg-sunken"
               >
-                Notifications
+                <Bell className="size-4 text-fg-subtle" aria-hidden /> Notifications
                 {unreadNotifications > 0 && (
-                  <span className="ml-auto rounded-full bg-violet-600 px-1.5 text-[11px] font-semibold text-cream-50">
+                  <span className="tabular ml-auto rounded-md bg-accent px-1.5 text-[11px] font-semibold text-white">
                     {unreadNotifications}
                   </span>
                 )}
@@ -226,9 +283,9 @@ export function AppShell({
                 type="button"
                 onClick={signOut}
                 disabled={signingOut}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-ink-700 hover:bg-cream-100"
+                className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-fg-muted hover:bg-sunken"
               >
-                <LogOut className="size-[18px] text-ink-400" /> {signingOut ? "Signing out…" : "Sign out"}
+                <LogOut className="size-4 text-fg-subtle" aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
               </button>
             </div>
           </div>

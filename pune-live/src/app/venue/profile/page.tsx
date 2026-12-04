@@ -49,7 +49,7 @@ export default async function VenueProfilePage() {
   const counts = await loadShellCounts(supabase, user.id, "venue");
 
   return (
-    <VenueShell unreadNotifications={counts.unread} pendingInvitations={counts.invitationBadge}>
+    <VenueShell workspaceName={venue.business_name} unreadNotifications={counts.unread} pendingInvitations={counts.invitationBadge}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">

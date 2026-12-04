@@ -22,6 +22,8 @@ export interface NavItem {
   badge?: "invitations";
   /** Appears in the mobile bottom tab bar (the rest live under "More"). */
   primary?: boolean;
+  /** Sidebar section heading. */
+  group?: string;
 }
 
 export const NAV: Record<ShellRole, NavItem[]> = {
@@ -30,27 +32,34 @@ export const NAV: Record<ShellRole, NavItem[]> = {
     { href: "/artist/dashboard/events", label: "Discover Events", icon: CalendarSearch, primary: true },
     { href: "/artist/dashboard/invitations", label: "Invitations", icon: MailOpen, badge: "invitations", primary: true },
     { href: "/artist/dashboard/availability", label: "Availability", icon: CalendarClock, primary: true },
-    { href: "/artist/dashboard/bookings", label: "Bookings", icon: CalendarDays },
-    { href: "/artist/dashboard/profile", label: "Profile", icon: User },
+    { href: "/artist/dashboard/bookings", label: "Bookings", icon: CalendarDays, group: "Career" },
+    { href: "/artist/dashboard/profile", label: "Profile", icon: User, group: "Career" },
   ],
   venue: [
     { href: "/venue/dashboard", label: "Overview", icon: LayoutDashboard, primary: true },
     { href: "/venue/dashboard/artists", label: "Discover Artists", icon: Users, primary: true },
     { href: "/venue/dashboard/events", label: "Events", icon: CalendarPlus, primary: true },
     { href: "/venue/dashboard/invitations", label: "Invitations", icon: MailCheck, badge: "invitations", primary: true },
-    { href: "/venue/profile", label: "Venue profile", icon: Store },
+    { href: "/venue/profile", label: "Venue profile", icon: Store, group: "Business" },
   ],
 };
 
-export const ROLE_META: Record<ShellRole, { label: string; login: string; notifications: string; home: string }> = {
+export const ROLE_META: Record<
+  ShellRole,
+  { label: string; product: string; surface: "studio" | "console"; login: string; notifications: string; home: string }
+> = {
   artist: {
     label: "Artist",
+    product: "Artist Studio",
+    surface: "studio",
     login: "/artist/login",
     notifications: "/artist/dashboard/notifications",
     home: "/artist/dashboard",
   },
   venue: {
     label: "Venue",
+    product: "Venue Console",
+    surface: "console",
     login: "/venue/login",
     notifications: "/venue/dashboard/notifications",
     home: "/venue/dashboard",

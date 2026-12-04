@@ -36,7 +36,7 @@ export default async function ArtistDashboardLayout({
   // Artists must complete onboarding before reaching the dashboard.
   const { data: artist } = await supabase
     .from("artist_profiles")
-    .select("id")
+    .select("id, act_name")
     .eq("owner_id", user.id)
     .maybeSingle();
 
@@ -48,6 +48,7 @@ export default async function ArtistDashboardLayout({
 
   return (
     <DashboardShell
+      workspaceName={artist.act_name as string}
       unreadNotifications={counts.unread}
       pendingInvitations={counts.invitationBadge}
     >

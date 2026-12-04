@@ -169,3 +169,104 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ========================================================================
+   Workspace design system — two surfaces, one component set.
+   Components use semantic tokens (bg-panel, text-fg, border-line…). The
+   surface decides the values:
+     console  Venue Console — warm daylight, dense, operational (B2B)
+     studio   Artist Studio — after-dark, editorial, music-first
+   See docs/design-system.md.
+   ======================================================================== */
+@theme inline {
+  --color-canvas: var(--s-canvas);
+  --color-sidebar: var(--s-sidebar);
+  --color-panel: var(--s-panel);
+  --color-sunken: var(--s-sunken);
+  --color-line: var(--s-line);
+  --color-line-strong: var(--s-line-strong);
+  --color-fg: var(--s-fg);
+  --color-fg-muted: var(--s-fg-muted);
+  --color-fg-subtle: var(--s-fg-subtle);
+  --color-accent: var(--s-accent);
+  --color-accent-hover: var(--s-accent-hover);
+  --color-accent-soft: var(--s-accent-soft);
+  --color-accent-fg: var(--s-accent-fg);
+  --color-ok: var(--s-ok);
+  --color-ok-soft: var(--s-ok-soft);
+  --color-warn: var(--s-warn);
+  --color-warn-soft: var(--s-warn-soft);
+  --color-bad: var(--s-bad);
+  --color-bad-soft: var(--s-bad-soft);
+  --color-info: var(--s-info);
+  --color-info-soft: var(--s-info-soft);
+  --shadow-panel: var(--s-shadow-panel);
+  --shadow-raised: var(--s-shadow-raised);
+}
+
+:root,
+[data-surface="console"] {
+  --s-canvas: #f7f6f2;
+  --s-sidebar: #f2f0ea;
+  --s-panel: #ffffff;
+  --s-sunken: #f9f8f5;
+  --s-line: #e8e5dd;
+  --s-line-strong: #d6d2c6;
+  --s-fg: #151827;
+  --s-fg-muted: #5f6679;
+  --s-fg-subtle: #959aa8;
+  --s-accent: #7546e8;
+  --s-accent-hover: #6436d6;
+  --s-accent-soft: #f0ebfd;
+  --s-accent-fg: #5a32c4;
+  --s-ok: #1d7a52;
+  --s-ok-soft: #e6f3ec;
+  --s-warn: #a86a05;
+  --s-warn-soft: #fbf1dc;
+  --s-bad: #b4342c;
+  --s-bad-soft: #fbe9e7;
+  --s-info: #2f62c9;
+  --s-info-soft: #e8effc;
+  --s-shadow-panel: 0 1px 0 rgb(21 24 39 / 0.03), 0 1px 2px rgb(21 24 39 / 0.03);
+  --s-shadow-raised: 0 1px 2px rgb(21 24 39 / 0.06), 0 8px 24px -12px rgb(21 24 39 / 0.18);
+}
+
+[data-surface="studio"] {
+  --s-canvas: #080d19;
+  --s-sidebar: #060a14;
+  --s-panel: #0d1322;
+  --s-sunken: #0a101d;
+  --s-line: #1a2134;
+  --s-line-strong: #283049;
+  --s-fg: #eeecf6;
+  --s-fg-muted: #9097ad;
+  --s-fg-subtle: #5f6680;
+  --s-accent: #7546e8;
+  --s-accent-hover: #8458f0;
+  --s-accent-soft: #1d1838;
+  --s-accent-fg: #b9a3ff;
+  --s-ok: #4fd1a1;
+  --s-ok-soft: #0f2620;
+  --s-warn: #f2b75b;
+  --s-warn-soft: #2a2010;
+  --s-bad: #f6837b;
+  --s-bad-soft: #2c1418;
+  --s-info: #82a8ff;
+  --s-info-soft: #131d36;
+  --s-shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.02);
+  --s-shadow-raised: 0 18px 40px -18px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+/* Small uppercase label used for metric names, table heads, nav groups. */
+.t-eyebrow {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s-fg-subtle);
+}

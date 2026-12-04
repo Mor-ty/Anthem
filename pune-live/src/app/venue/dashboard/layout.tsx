@@ -31,7 +31,7 @@ export default async function VenueDashboardLayout({
 
   const { data: venue } = await supabase
     .from("venue_profiles")
-    .select("id")
+    .select("id, business_name")
     .maybeSingle();
 
   if (!venue) redirect("/venue/onboarding");
@@ -40,6 +40,7 @@ export default async function VenueDashboardLayout({
 
   return (
     <VenueShell
+      workspaceName={venue.business_name as string}
       unreadNotifications={counts.unread}
       pendingInvitations={counts.invitationBadge}
     >
