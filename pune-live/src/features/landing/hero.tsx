@@ -17,10 +17,12 @@ const genres = [
   "Blues",
 ];
 
+// Honest pilot positioning — no invented traction numbers. Replace with real
+// figures (sourced from the database) once the pilot has them.
 const stats = [
-  { value: "500+", label: "Artists on stage" },
-  { value: "120+", label: "Venues across Pune" },
-  { value: "2,000+", label: "Gigs booked" },
+  { value: "Verified", label: "Every artist reviewed" },
+  { value: "Free", label: "For artists to join" },
+  { value: "Gig Rescue", label: "Backup when acts cancel" },
 ];
 
 export function Hero() {
@@ -63,7 +65,7 @@ export function Hero() {
           {stats.map((stat) => (
             <div key={stat.label} className="flex flex-col items-center gap-1">
               <dt className="order-2 text-xs text-ink-400 sm:text-sm">{stat.label}</dt>
-              <dd className="font-display text-2xl font-bold text-cream-50 sm:text-3xl">
+              <dd className="font-display text-lg font-bold text-cream-50 sm:text-2xl">
                 {stat.value}
               </dd>
             </div>
