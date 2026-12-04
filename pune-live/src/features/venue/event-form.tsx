@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Stepper } from "@/components/ui/stepper";
 import { Input, Textarea } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { LocationPicker } from "@/features/onboarding/location-picker";
@@ -24,6 +25,7 @@ import {
 import { PERFORMANCE_FORMATS } from "@/features/onboarding/schemas";
 import type { EventRequest, PerformanceFormat } from "@/types/database";
 import { cn } from "@/lib/utils";
+import { formatBudget, formatEventDate, formatTimeRange } from "@/lib/format";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -34,6 +36,21 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 const PRIORITY_COUNT = 6;
+
+const STEPS = ["Event", "Place", "Music & budget", "Details"] as const;
+
+// Fields validated before moving on from each step.
+const STEP_FIELDS: Array<Array<keyof EventRequestValues>> = [
+  ["title", "event_type", "event_date", "start_time", "end_time"],
+  ["address", "locality"],
+  ["preferred_genres", "preferred_formats", "budget_min", "budget_max", "performance_duration_minutes"],
+  ["sound_setup", "additional_requirements"],
+];
+
+function stepOfError(errors: Record<string, unknown>): number {
+  const idx = STEP_FIELDS.findIndex((fields) => fields.some((f) => f in errors));
+  return idx === -1 ? 0 : idx;
+}
 
 export function EventForm({
   genres,
@@ -48,6 +65,7 @@ export function EventForm({
     null
   );
   const [genreQuery, setGenreQuery] = useState("");
+  const [step, setStep] = useState(0);
 
   const orderedGenres = useMemo(() => orderGenres(genres), [genres]);
   const priorityGenres = orderedGenres.slice(0, PRIORITY_COUNT);
@@ -63,6 +81,8 @@ export function EventForm({
     handleSubmit,
     setValue,
     control,
+    trigger,
+    getValues,
     formState: { errors },
   } = useForm<EventRequestValues>({
     resolver: zodResolver(eventRequestSchema),
@@ -151,13 +171,29 @@ export function EventForm({
 
   const onValid = (values: EventRequestValues) => submit(values, false);
   const onSubmitRequest = (values: EventRequestValues) => submit(values, true);
+  // If validation fails on a step the user can't currently see, jump to it.
+  const onInvalid = (errs: Record<string, unknown>) => setStep(stepOfError(errs));
+
+  async function next() {
+    const ok = await trigger(STEP_FIELDS[step]);
+    if (ok) setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  }
+  const summary = getValues();
 
   return (
     <form
-      onSubmit={handleSubmit(onValid)}
+      onSubmit={(e) => {
+        // Enter on a field should advance the guided flow, not save a draft.
+        e.preventDefault();
+        if (step < STEPS.length - 1) void next();
+        else void handleSubmit(onValid, onInvalid)(e);
+      }}
       className="flex flex-col gap-8"
       noValidate
     >
+      <Stepper steps={STEPS} current={step} onSelect={setStep} label="Event request steps" />
+
+      <div className="flex flex-col gap-8" hidden={step !== 0}>
       <section className="flex flex-col gap-4">
         <SectionTitle>Event details</SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -226,6 +262,9 @@ export function EventForm({
         </div>
       </section>
 
+      </div>
+
+      <div className="flex flex-col gap-8" hidden={step !== 1}>
       <section className="flex flex-col gap-4">
         <SectionTitle>Location</SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -259,6 +298,9 @@ export function EventForm({
         </div>
       </section>
 
+      </div>
+
+      <div className="flex flex-col gap-8" hidden={step !== 2}>
       <section className="flex flex-col gap-4">
         <SectionTitle>Music preferences</SectionTitle>
         <Field>
@@ -368,6 +410,9 @@ export function EventForm({
         </div>
       </section>
 
+      </div>
+
+      <div className="flex flex-col gap-8" hidden={step !== 3}>
       <section className="flex flex-col gap-4">
         <SectionTitle>Requirements</SectionTitle>
         <Field>
@@ -397,28 +442,41 @@ export function EventForm({
         </Field>
       </section>
 
+      <section className="rounded-2xl bg-cream-100 p-4 text-sm text-ink-700">
+        <p className="font-display text-sm font-semibold text-ink-900">Before you submit</p>
+        <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          <div className="flex gap-2"><dt className="text-ink-500">Event</dt><dd className="font-medium">{summary.title || "—"}</dd></div>
+          <div className="flex gap-2"><dt className="text-ink-500">When</dt><dd className="font-medium">{summary.event_date ? `${formatEventDate(summary.event_date)} · ${formatTimeRange(summary.start_time, summary.end_time)}` : "—"}</dd></div>
+          <div className="flex gap-2"><dt className="text-ink-500">Where</dt><dd className="font-medium">{summary.locality || "—"}</dd></div>
+          <div className="flex gap-2"><dt className="text-ink-500">Budget</dt><dd className="font-medium">{formatBudget(summary.budget_min, summary.budget_max)}</dd></div>
+        </dl>
+        <p className="mt-2 text-xs text-ink-500">Submitting publishes this request to verified artists. Drafts stay private.</p>
+      </section>
+      </div>
+
       {serverError && (
         <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
           {serverError}
         </p>
       )}
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          disabled={pendingAction !== null}
-          onClick={() => router.back()}
-        >
-          Cancel
-        </Button>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {step === 0 ? (
+          <Button type="button" variant="ghost" size="lg" disabled={pendingAction !== null} onClick={() => router.back()}>
+            Cancel
+          </Button>
+        ) : (
+          <Button type="button" variant="outline" size="lg" disabled={pendingAction !== null} onClick={() => setStep((s) => s - 1)}>
+            <ArrowLeft className="size-4" /> Back
+          </Button>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
-            type="submit"
+            type="button"
             variant="outline"
             size="lg"
             disabled={pendingAction !== null}
+            onClick={handleSubmit(onValid, onInvalid)}
           >
             {pendingAction === "draft" ? (
               <>
@@ -428,22 +486,23 @@ export function EventForm({
               "Save draft"
             )}
           </Button>
-          <Button
-            type="button"
-            size="lg"
-            disabled={pendingAction !== null}
-            onClick={handleSubmit(onSubmitRequest)}
-          >
-            {pendingAction === "submit" ? (
-              <>
-                <Loader2 className="size-4 animate-spin" /> Submitting…
-              </>
-            ) : initial?.status === "submitted" ? (
-              "Update & resubmit"
-            ) : (
-              "Submit request"
-            )}
-          </Button>
+          {step < STEPS.length - 1 ? (
+            <Button type="button" size="lg" onClick={next} disabled={pendingAction !== null}>
+              Continue <ArrowRight className="size-4" />
+            </Button>
+          ) : (
+            <Button type="button" size="lg" disabled={pendingAction !== null} onClick={handleSubmit(onSubmitRequest, onInvalid)}>
+              {pendingAction === "submit" ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" /> Submitting…
+                </>
+              ) : initial?.status === "submitted" ? (
+                "Update & resubmit"
+              ) : (
+                "Submit request"
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </form>

@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { CalendarSearch, CheckCircle2, Inbox, Music2, ShieldAlert } from "lucide-react";
+import { ArrowRight, CalendarSearch, CheckCircle2, Inbox, ShieldAlert } from "lucide-react";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/features/dashboard/empty-state";
+import { IdentityTile } from "@/components/ui/identity-tile";
+import { StatTile } from "@/components/ui/stat-tile";
+import { StatusChip } from "@/components/ui/status-chip";
 import { createClient } from "@/lib/supabase/server";
-import type { ArtistProfile, VerificationStatus } from "@/types/database";
+import { formatBudget, formatEventDate, formatRelative } from "@/lib/format";
+import type {
+  ArtistInvitationInboxRow,
+  ArtistProfile,
+  DiscoverableEvent,
+  VerificationStatus,
+} from "@/types/database";
 
 export const metadata: Metadata = {
   title: "Overview",
@@ -50,36 +59,38 @@ export default async function DashboardOverviewPage() {
   } = await supabase.auth.getUser();
 
   const { data: artist } = user
-    ? await supabase
-        .from("artist_profiles")
-        .select("*")
-        .eq("owner_id", user.id)
-        .maybeSingle()
+    ? await supabase.from("artist_profiles").select("*").eq("owner_id", user.id).maybeSingle()
     : { data: null };
-
   const profile = artist as ArtistProfile | null;
+  const verified = profile?.verification_status === "verified";
 
-  const [{ count: pendingCount }, { count: acceptedCount }, { count: openEvents }] =
-    await Promise.all([
-      supabase
-        .from("artist_invitation_inbox")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending")
-        .eq("is_past", false),
-      supabase
-        .from("artist_invitation_inbox")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "accepted"),
-      supabase.from("discoverable_events").select("id", { count: "exact", head: true }),
-    ]);
+  const [pendingRes, acceptedRes, eventsRes] = await Promise.all([
+    supabase
+      .from("artist_invitation_inbox")
+      .select("*", { count: "exact" })
+      .eq("status", "pending")
+      .eq("is_past", false)
+      .order("event_date", { ascending: true })
+      .limit(3),
+    supabase
+      .from("artist_invitation_inbox")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "accepted")
+      .eq("is_past", false),
+    supabase
+      .from("discoverable_events")
+      .select("*", { count: "exact" })
+      .order("event_date", { ascending: true })
+      .limit(3),
+  ]);
 
-  const stats = [
-    { label: "Invitations awaiting you", value: pendingCount ?? 0, icon: Inbox, href: "/artist/dashboard/invitations" },
-    { label: "Accepted invitations", value: acceptedCount ?? 0, icon: CheckCircle2, href: "/artist/dashboard/invitations?tab=accepted" },
-    { label: "Open events in Pune", value: openEvents ?? 0, icon: CalendarSearch, href: "/artist/dashboard/events" },
-  ];
+  const pending = (pendingRes.data ?? []) as ArtistInvitationInboxRow[];
+  const pendingCount = pendingRes.count ?? 0;
+  const acceptedCount = acceptedRes.count ?? 0;
+  const events = (eventsRes.data ?? []) as DiscoverableEvent[];
+  const openEvents = eventsRes.count ?? 0;
+
   const status = profile ? STATUS_META[profile.verification_status] : null;
-
   const completeness = profile
     ? [
         profile.act_name,
@@ -93,114 +104,147 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
-          Welcome back{profile ? `, ${profile.act_name}` : ""}
-        </h1>
-        <p className="mt-1.5 text-sm text-ink-500">
-          Here&apos;s what&apos;s happening with your artist profile.
-        </p>
-      </div>
+      <PageHeader
+        title={`Welcome back${profile ? `, ${profile.act_name}` : ""}`}
+        description={
+          pendingCount > 0
+            ? `${pendingCount} venue${pendingCount === 1 ? " is" : "s are"} waiting to hear from you.`
+            : "Find a gig that fits your sound."
+        }
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/artist/dashboard/events">
+              <CalendarSearch className="size-4" /> Discover events
+            </Link>
+          </Button>
+        }
+      />
 
-      {status && profile && (
-        <Card
-          className={
+      {status && profile && !verified && (
+        <div
+          className={`flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
             profile.verification_status === "rejected"
-              ? "border-red-200 bg-red-50/50"
-              : profile.verification_status === "verified"
-                ? "border-emerald-200 bg-emerald-50/50"
-                : "border-amber-200 bg-amber-50/50"
-          }
+              ? "border-red-200 bg-red-50/60"
+              : "border-amber-200 bg-amber-50/60"
+          }`}
         >
-          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              {profile.verification_status === "rejected" && (
-                <ShieldAlert className="mt-0.5 size-5 shrink-0 text-red-600" />
-              )}
-              <div>
-                <div className="flex items-center gap-2">
-                  <Badge variant={status.variant}>{status.label}</Badge>
-                  <span className="text-xs text-ink-500">
-                    Profile {completeness}/6 complete
-                  </span>
-                </div>
-                <p className="mt-1.5 text-sm text-ink-600">{status.blurb}</p>
-                {profile.verification_status === "rejected" &&
-                  profile.rejection_reason && (
-                    <p className="mt-2 rounded-lg bg-white/70 px-3 py-2 text-sm text-red-800">
-                      <span className="font-semibold">Reviewer feedback: </span>
-                      {profile.rejection_reason}
-                    </p>
-                  )}
-              </div>
-            </div>
+          <div className="flex items-start gap-3">
             {profile.verification_status === "rejected" && (
-              <Button asChild>
-                <Link href="/artist/onboarding">Edit & resubmit</Link>
-              </Button>
+              <ShieldAlert className="mt-0.5 size-5 shrink-0 text-red-600" aria-hidden />
             )}
-          </CardContent>
-        </Card>
+            <div>
+              <div className="flex items-center gap-2">
+                <Badge variant={status.variant}>{status.label}</Badge>
+                <span className="text-xs text-ink-500">Profile {completeness}/6 complete</span>
+              </div>
+              <p className="mt-1.5 text-sm text-ink-600">{status.blurb}</p>
+              {profile.verification_status === "rejected" && profile.rejection_reason && (
+                <p className="mt-2 rounded-lg bg-white/70 px-3 py-2 text-sm text-red-800">
+                  <span className="font-semibold">Reviewer feedback: </span>
+                  {profile.rejection_reason}
+                </p>
+              )}
+            </div>
+          </div>
+          {(profile.verification_status === "rejected" || !profile) && (
+            <Button asChild>
+              <Link href="/artist/onboarding">Edit & resubmit</Link>
+            </Button>
+          )}
+        </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {stats.map((stat) => (
-          <Link key={stat.label} href={stat.href} className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
-          <Card className="h-full transition-colors hover:border-violet-200">
-            <CardContent className="flex items-center gap-4 p-5">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-                <stat.icon className="size-5" />
-              </span>
-              <div>
-                <p className="font-display text-2xl font-bold text-ink-900">
-                  {stat.value}
-                </p>
-                <p className="text-xs text-ink-500">{stat.label}</p>
-              </div>
-            </CardContent>
-          </Card>
-          </Link>
-        ))}
+      {!profile && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-violet-200 bg-violet-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-700">Set up your artist profile so venues can find and invite you.</p>
+          <Button asChild>
+            <Link href="/artist/onboarding">Set up profile</Link>
+          </Button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <StatTile icon={Inbox} label="Invitations to answer" value={pendingCount} href="/artist/dashboard/invitations" emphasis={pendingCount > 0} />
+        <StatTile icon={CheckCircle2} label="Accepted, upcoming" value={acceptedCount} href="/artist/dashboard/invitations?tab=accepted" />
+        <StatTile icon={CalendarSearch} label="Open events in Pune" value={openEvents} href="/artist/dashboard/events" />
       </div>
 
-      {profile?.verification_status !== "verified" && (
-        <Card className="border-violet-200 bg-gradient-to-br from-violet-50 to-cream-50">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Music2 className="size-5 text-violet-600" />
-              <CardTitle>
-                {profile ? "Keep your profile fresh" : "Complete your artist profile"}
-              </CardTitle>
-              <Badge variant="violet-soft">Recommended</Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-lg text-sm text-ink-600">
-              {profile
-                ? "Update your genres, set length, budget and portfolio so venues across Pune can discover and book you."
-                : "Add your genres, set length, budget and a performance video so venues across Pune can discover and book you."}
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <CardTitle>Invitations</CardTitle>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/artist/dashboard/invitations">View all</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {pending.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-500">
+              No invitations waiting. Venues that invite you will show up here.
             </p>
-            <Button asChild>
-              <Link href="/artist/onboarding">
-                {profile ? "Edit profile" : "Set up profile"}
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+          ) : (
+            <ul className="divide-y divide-ink-100">
+              {pending.map((i) => (
+                <li key={i.id}>
+                  <Link
+                    href="/artist/dashboard/invitations"
+                    className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-cream-100/70"
+                  >
+                    <IdentityTile name={i.venue_name} className="size-11 rounded-xl" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink-900">{i.event_title}</p>
+                      <p className="truncate text-xs text-ink-500">
+                        {i.venue_name} · {formatEventDate(i.event_date)} · invited {formatRelative(i.invited_at)}
+                      </p>
+                    </div>
+                    {i.availability_conflict && <StatusChip tone="waiting">Date conflict</StatusChip>}
+                    <span className="hidden items-center gap-1 text-sm font-medium text-violet-700 sm:flex">
+                      Reply <ArrowRight className="size-4" aria-hidden />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
-      {(pendingCount ?? 0) === 0 && (
-        <EmptyState
-          icon={CalendarSearch}
-          title="Find your next gig"
-          description="Browse open event requests from Pune venues. Venues can also discover you and send invitations directly."
-          action={
-            <Button asChild className="mt-2">
-              <Link href="/artist/dashboard/events">Discover events</Link>
-            </Button>
-          }
-        />
-      )}
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <CardTitle>Open events</CardTitle>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/artist/dashboard/events">Browse all</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {events.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-500">
+              No open events right now. New ones from Pune venues appear here.
+            </p>
+          ) : (
+            <ul className="divide-y divide-ink-100">
+              {events.map((e) => (
+                <li key={e.id}>
+                  <Link
+                    href={`/artist/dashboard/events/${e.id}`}
+                    className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-cream-100/70"
+                  >
+                    <IdentityTile name={e.venue_name} className="size-11 rounded-xl" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink-900">{e.title}</p>
+                      <p className="truncate text-xs text-ink-500">
+                        {e.venue_name} · {formatEventDate(e.event_date)} · {e.venue_locality}
+                      </p>
+                    </div>
+                    <span className="hidden text-sm font-medium text-ink-700 sm:block">
+                      {formatBudget(e.budget_min, e.budget_max)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
