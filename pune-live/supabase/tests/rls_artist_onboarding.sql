@@ -7,7 +7,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(18);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: two artists + one admin. Runs as the migration role with no JWT
