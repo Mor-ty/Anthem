@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 import { VenueShell } from "@/components/layout/venue-shell";
+import { loadShellCounts } from "@/lib/shell-counts";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -35,24 +36,12 @@ export default async function VenueDashboardLayout({
 
   if (!venue) redirect("/venue/onboarding");
 
-  const [{ count: unread }, { count: unreadResponses }] = await Promise.all([
-    supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("recipient_id", user.id)
-      .is("read_at", null),
-    supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("recipient_id", user.id)
-      .is("read_at", null)
-      .in("type", ["invitation_accepted", "invitation_declined"]),
-  ]);
+  const counts = await loadShellCounts(supabase, user.id, "venue");
 
   return (
     <VenueShell
-      unreadNotifications={unread ?? 0}
-      pendingInvitations={unreadResponses ?? 0}
+      unreadNotifications={counts.unread}
+      pendingInvitations={counts.invitationBadge}
     >
       {children}
     </VenueShell>

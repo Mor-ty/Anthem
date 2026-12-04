@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { loadShellCounts } from "@/lib/shell-counts";
 import { createClient } from "@/lib/supabase/server";
 
 // Auth guard reads cookies() — this route is dynamic by definition.
@@ -43,23 +44,12 @@ export default async function ArtistDashboardLayout({
     redirect("/artist/onboarding");
   }
 
-  const [{ count: unread }, { count: pendingInvites }] = await Promise.all([
-    supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("recipient_id", user.id)
-      .is("read_at", null),
-    supabase
-      .from("artist_invitation_inbox")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending")
-      .eq("is_past", false),
-  ]);
+  const counts = await loadShellCounts(supabase, user.id, "artist");
 
   return (
     <DashboardShell
-      unreadNotifications={unread ?? 0}
-      pendingInvitations={pendingInvites ?? 0}
+      unreadNotifications={counts.unread}
+      pendingInvitations={counts.invitationBadge}
     >
       {children}
     </DashboardShell>
