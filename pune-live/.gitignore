@@ -48,3 +48,8 @@ supabase/.branches/
 # stray artifacts
 /next
 /*.log
+
+# Supabase local scratch
+/supabase/snippets/
+/supabase/.temp/
+/supabase/.branches/
