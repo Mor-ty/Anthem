@@ -22,6 +22,16 @@ export default async function ArtistDashboardLayout({
     redirect("/artist/login");
   }
 
+  // Route users to their own dashboard if they signed in from the wrong portal.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profile?.role === "admin") redirect("/admin/dashboard");
+  if (profile?.role === "venue") redirect("/venue/dashboard");
+
   // Artists must complete onboarding before reaching the dashboard.
   const { data: artist } = await supabase
     .from("artist_profiles")

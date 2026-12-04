@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
-import { ArrowRight, Clock, ShieldCheck, ShieldX, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock, ShieldCheck, ShieldX, Store, Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,17 +42,29 @@ export default async function AdminDashboardPage() {
   await connection();
   const { supabase } = await requireAdmin();
 
-  const [countsRes, recentRes] = await Promise.all([
-    supabase
-      .from("artist_profiles")
-      .select("verification_status")
-      .returns<{ verification_status: VerificationStatus }[]>(),
-    supabase
-      .from("artist_profiles")
-      .select("id, act_name, verification_status, submitted_at, created_at")
-      .order("submitted_at", { ascending: false, nullsFirst: false })
-      .limit(8),
-  ]);
+  const [countsRes, recentRes, venueCountRes, venueRes, eventCountRes] =
+    await Promise.all([
+      supabase
+        .from("artist_profiles")
+        .select("verification_status")
+        .returns<{ verification_status: VerificationStatus }[]>(),
+      supabase
+        .from("artist_profiles")
+        .select("id, act_name, verification_status, submitted_at, created_at")
+        .order("submitted_at", { ascending: false, nullsFirst: false })
+        .limit(8),
+      supabase
+        .from("venue_profiles")
+        .select("id", { count: "exact", head: true }),
+      supabase
+        .from("venue_profiles")
+        .select("id, business_name, venue_type, locality, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5),
+      supabase
+        .from("event_requests")
+        .select("id", { count: "exact", head: true }),
+    ]);
 
   const counts: Record<VerificationStatus, number> = {
     pending: 0,
@@ -73,11 +85,24 @@ export default async function AdminDashboardPage() {
     created_at: string;
   }[];
 
+  const venues = (venueRes.data ?? []) as {
+    id: string;
+    business_name: string;
+    venue_type: string;
+    locality: string;
+    created_at: string;
+  }[];
+
   const stats = [
     { label: "Total artists", value: total, icon: Users },
     { label: "Pending review", value: counts.pending, icon: Clock },
     { label: "Verified", value: counts.verified, icon: ShieldCheck },
     { label: "Rejected / suspended", value: counts.rejected + counts.suspended, icon: ShieldX },
+  ];
+
+  const venueStats = [
+    { label: "Venues", value: venueCountRes.count ?? 0, icon: Store },
+    { label: "Event requests", value: eventCountRes.count ?? 0, icon: CalendarDays },
   ];
 
   return (
@@ -109,7 +134,62 @@ export default async function AdminDashboardPage() {
         ))}
       </div>
 
+      <div>
+        <h2 className="mb-3 font-display text-lg font-semibold text-ink-900">
+          Venues
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {venueStats.map((s) => (
+            <Card key={s.label}>
+              <CardContent className="flex items-center gap-4 p-5">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                  <s.icon className="size-5" />
+                </div>
+                <div>
+                  <p className="font-display text-2xl font-bold text-ink-900">
+                    {s.value}
+                  </p>
+                  <p className="text-xs text-ink-500">{s.label}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent venues</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {venues.length === 0 ? (
+              <p className="text-sm text-ink-400">No venues yet.</p>
+            ) : (
+              <ul className="divide-y divide-ink-50">
+                {venues.map((v) => (
+                  <li
+                    key={v.id}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink-900">
+                        {v.business_name}
+                      </p>
+                      <p className="text-xs text-ink-400">
+                        {v.venue_type.replace(/_/g, " ")} · {v.locality}
+                      </p>
+                    </div>
+                    <span className="text-xs text-ink-400">
+                      {new Date(v.created_at).toLocaleDateString("en-IN")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>By status</CardTitle>

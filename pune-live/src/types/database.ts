@@ -71,6 +71,91 @@ export interface AdminAuditLog {
   created_at: string;
 }
 
+export type VenueType =
+  | "restaurant"
+  | "cafe"
+  | "bar_lounge"
+  | "event_space"
+  | "event_planner"
+  | "private_customer"
+  | "other";
+
+export type EventType =
+  | "live_music"
+  | "private_party"
+  | "corporate"
+  | "festival"
+  | "wedding"
+  | "other";
+
+export type EventRequestStatus =
+  | "draft"
+  | "submitted"
+  | "matching"
+  | "reviewing"
+  | "closed"
+  | "cancelled";
+
+export interface VenueProfile {
+  id: string;
+  owner_id: string;
+  business_name: string;
+  venue_type: VenueType;
+  contact_name: string;
+  contact_phone: string;
+  contact_email: string | null;
+  address: string;
+  locality: string;
+  latitude: number | null;
+  longitude: number | null;
+  website_url: string | null;
+  description: string | null;
+  specialties: string[];
+  established_year: number | null;
+  why_famous: string | null;
+  music_culture: string | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VenuePerformance {
+  id: string;
+  venue_id: string;
+  title: string;
+  event_name: string | null;
+  year: number | null;
+  description: string | null;
+  external_url: string | null;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface EventRequest {
+  id: string;
+  venue_id: string;
+  title: string;
+  event_type: EventType;
+  event_date: string; // YYYY-MM-DD
+  start_time: string; // HH:MM:SS
+  end_time: string;
+  address: string;
+  locality: string;
+  latitude: number | null;
+  longitude: number | null;
+  preferred_genres: string[];
+  preferred_formats: PerformanceFormat[];
+  budget_min: number | null;
+  budget_max: number | null;
+  performance_duration_minutes: number | null;
+  sound_setup: string | null;
+  additional_requirements: string | null;
+  status: EventRequestStatus;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Genre {
   id: string;
   name: string;

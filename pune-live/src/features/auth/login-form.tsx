@@ -12,7 +12,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
 import { createClient } from "@/lib/supabase/client";
 
-export function LoginForm() {
+export function LoginForm({ role = "artist" }: { role?: "artist" | "venue" }) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,7 +49,20 @@ export function LoginForm() {
       return;
     }
 
-    router.push("/artist/dashboard");
+    // Route by profile role — admins and venues have their own dashboards.
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .maybeSingle();
+
+    const destination =
+      profile?.role === "admin"
+        ? "/admin/dashboard"
+        : profile?.role === "venue"
+          ? "/venue/dashboard"
+          : "/artist/dashboard";
+
+    router.push(destination);
     router.refresh();
   }
 
@@ -95,7 +108,10 @@ export function LoginForm() {
 
       <p className="text-center text-sm text-ink-500">
         New to Pune Live?{" "}
-        <Link href="/artist/signup" className="font-medium text-violet-700 hover:underline">
+        <Link
+          href={role === "venue" ? "/venue/signup" : "/artist/signup"}
+          className="font-medium text-violet-700 hover:underline"
+        >
           Create an account
         </Link>
       </p>

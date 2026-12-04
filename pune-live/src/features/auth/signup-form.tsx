@@ -13,7 +13,11 @@ import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field"
 import { signupSchema, type SignupFormValues } from "@/features/auth/schemas";
 import { createClient } from "@/lib/supabase/client";
 
-export function SignupForm() {
+export function SignupForm({
+  role = "artist",
+}: {
+  role?: "artist" | "venue";
+}) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,12 +44,15 @@ export function SignupForm() {
     }
 
     setIsSubmitting(true);
+    const isVenue = role === "venue";
     const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
       options: {
-        data: { full_name: values.name },
-        emailRedirectTo: `${window.location.origin}/artist/dashboard`,
+        data: { full_name: values.name, role },
+        emailRedirectTo: `${window.location.origin}${
+          isVenue ? "/venue/onboarding" : "/artist/dashboard"
+        }`,
       },
     });
     setIsSubmitting(false);
@@ -57,7 +64,7 @@ export function SignupForm() {
 
     // If email confirmation is disabled, a session exists immediately.
     if (data.session) {
-      router.push("/artist/dashboard");
+      router.push(role === "venue" ? "/venue/onboarding" : "/artist/dashboard");
       router.refresh();
       return;
     }
@@ -74,12 +81,14 @@ export function SignupForm() {
             Check your inbox
           </h2>
           <p className="mt-1 text-sm text-ink-600">
-            We sent you a confirmation link. Click it to activate your artist
-            account, then sign in.
+            We sent you a confirmation link. Click it to activate your{" "}
+            {role === "venue" ? "venue" : "artist"} account, then sign in.
           </p>
         </div>
         <Button variant="outline" asChild>
-          <Link href="/artist/login">Back to sign in</Link>
+          <Link href={role === "venue" ? "/venue/login" : "/artist/login"}>
+            Back to sign in
+          </Link>
         </Button>
       </div>
     );
@@ -153,12 +162,19 @@ export function SignupForm() {
       )}
 
       <Button type="submit" size="lg" disabled={isSubmitting} className="mt-1">
-        {isSubmitting ? "Creating account…" : "Create artist account"}
+        {isSubmitting
+          ? "Creating account…"
+          : role === "venue"
+            ? "Create venue account"
+            : "Create artist account"}
       </Button>
 
       <p className="text-center text-sm text-ink-500">
         Already have an account?{" "}
-        <Link href="/artist/login" className="font-medium text-violet-700 hover:underline">
+        <Link
+          href={role === "venue" ? "/venue/login" : "/artist/login"}
+          className="font-medium text-violet-700 hover:underline"
+        >
           Sign in
         </Link>
       </p>
