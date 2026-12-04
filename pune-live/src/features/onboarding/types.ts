@@ -8,6 +8,9 @@ import type {
 export interface MemberDraft {
   name: string;
   role: string;
+  instagram_url: string;
+  youtube_url: string;
+  profile_url: string;
 }
 
 export interface PortfolioDraft {
@@ -27,6 +30,13 @@ export interface AvailabilityDraft {
   note: string | null;
 }
 
+/** A blocked date range (YYYY-MM-DD, inclusive, Asia/Kolkata dates). */
+export interface BlockedDateDraft {
+  start_date: string;
+  end_date: string;
+  reason: string;
+}
+
 /** Accumulated state across all wizard steps. */
 export interface OnboardingFormData {
   full_name: string;
@@ -35,8 +45,10 @@ export interface OnboardingFormData {
   act_type: ActType;
   bio: string;
   base_location: string;
+  base_latitude: number | null;
+  base_longitude: number | null;
   genre_names: string[];
-  performance_format: PerformanceFormat;
+  performance_formats: PerformanceFormat[];
   performance_duration_minutes: number;
   members: MemberDraft[];
   minimum_fee: number;
@@ -46,6 +58,7 @@ export interface OnboardingFormData {
   equipment_required: string[];
   portfolio: PortfolioDraft[];
   availability: AvailabilityDraft[];
+  blocked_dates: BlockedDateDraft[];
 }
 
 export const EMPTY_ONBOARDING_DATA: OnboardingFormData = {
@@ -55,8 +68,10 @@ export const EMPTY_ONBOARDING_DATA: OnboardingFormData = {
   act_type: "solo",
   bio: "",
   base_location: "",
+  base_latitude: null,
+  base_longitude: null,
   genre_names: [],
-  performance_format: "acoustic",
+  performance_formats: ["acoustic"],
   performance_duration_minutes: 60,
   members: [],
   minimum_fee: 0,
@@ -66,4 +81,5 @@ export const EMPTY_ONBOARDING_DATA: OnboardingFormData = {
   equipment_required: [],
   portfolio: [],
   availability: [],
+  blocked_dates: [],
 };

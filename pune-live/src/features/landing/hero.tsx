@@ -55,7 +55,7 @@ export function Hero() {
             </Link>
           </Button>
           <Button size="lg" variant="outline-light" asChild>
-            <Link href="/#for-venues">I&apos;m a venue</Link>
+            <Link href="/venue/signup">I&apos;m a venue</Link>
           </Button>
         </div>
 

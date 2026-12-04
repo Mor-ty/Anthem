@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  CalendarClock,
   CalendarDays,
   LayoutDashboard,
   LogOut,
@@ -19,6 +20,7 @@ import { createClient } from "@/lib/supabase/client";
 
 const navItems = [
   { href: "/artist/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/artist/dashboard/availability", label: "Availability", icon: CalendarClock },
   { href: "/artist/dashboard/bookings", label: "Bookings", icon: CalendarDays },
   { href: "/artist/dashboard/profile", label: "Profile", icon: User },
 ];

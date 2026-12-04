@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { LocationPicker } from "@/features/onboarding/location-picker";
 import {
   ACT_TYPES,
   basicDetailsSchema,
@@ -42,10 +43,19 @@ export function BasicDetailsStep({
       act_type: data.act_type,
       bio: data.bio,
       base_location: data.base_location,
+      base_latitude: data.base_latitude,
+      base_longitude: data.base_longitude,
     },
   });
 
+  // Register base_location so the resolver validates it even though the
+  // LocationPicker renders its own input.
+  register("base_location");
+  register("base_latitude");
+  register("base_longitude");
+
   const actType = useWatch({ control, name: "act_type" });
+  const baseLocation = useWatch({ control, name: "base_location" });
 
   function onValid(values: BasicDetailsValues) {
     onNext({
@@ -55,6 +65,8 @@ export function BasicDetailsStep({
       act_type: values.act_type,
       bio: values.bio ?? "",
       base_location: values.base_location,
+      base_latitude: values.base_latitude,
+      base_longitude: values.base_longitude,
     });
   }
 
@@ -114,8 +126,21 @@ export function BasicDetailsStep({
 
       <Field>
         <FieldLabel htmlFor="base_location">Base location</FieldLabel>
-        <Input id="base_location" placeholder="e.g. Baner, Pune" {...register("base_location")} />
-        {errors.base_location && <FieldError>{errors.base_location.message}</FieldError>}
+        <LocationPicker
+          id="base_location"
+          value={baseLocation ?? ""}
+          onTextChange={(text) =>
+            setValue("base_location", text, { shouldValidate: true })
+          }
+          onPlaceSelect={(place) => {
+            setValue("base_latitude", place?.latitude ?? null);
+            setValue("base_longitude", place?.longitude ?? null);
+          }}
+          placeholder="Search your city or area in Pune"
+        />
+        {errors.base_location && (
+          <FieldError>{errors.base_location.message}</FieldError>
+        )}
       </Field>
 
       <div className="flex justify-end pt-1">

@@ -1,0 +1,1 @@
+select id, full_name, role from public.profiles where role = 'admin';

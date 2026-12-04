@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
@@ -11,6 +12,7 @@ export default async function ArtistDashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
@@ -19,6 +21,16 @@ export default async function ArtistDashboardLayout({
   if (!user) {
     redirect("/artist/login");
   }
+
+  // Route users to their own dashboard if they signed in from the wrong portal.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profile?.role === "admin") redirect("/admin/dashboard");
+  if (profile?.role === "venue") redirect("/venue/dashboard");
 
   // Artists must complete onboarding before reaching the dashboard.
   const { data: artist } = await supabase

@@ -71,10 +71,12 @@ export function Audiences() {
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-ink-500">
-                  Venue accounts are rolling out soon — join the waitlist to be
-                  first in line.
-                </p>
+                <Button variant="outline-light" size="sm" asChild>
+                  <Link href="/venue/signup">
+                    Register your venue
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
           </div>
