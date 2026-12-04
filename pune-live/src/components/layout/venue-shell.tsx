@@ -7,28 +7,42 @@ import {
   CalendarPlus,
   LayoutDashboard,
   LogOut,
+  MailCheck,
   Menu,
   Store,
+  Users,
   X,
 } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "@/features/notifications/notification-list";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
 const navItems = [
   { href: "/venue/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/venue/dashboard/artists", label: "Discover Artists", icon: Users },
   { href: "/venue/dashboard/events", label: "Events", icon: CalendarPlus },
+  { href: "/venue/dashboard/invitations", label: "Invitations", icon: MailCheck, badge: "invitations" },
   { href: "/venue/profile", label: "Venue profile", icon: Store },
-];
+] as const;
 
 function isActive(pathname: string, href: string) {
   if (href === "/venue/dashboard") return pathname === href;
   return pathname.startsWith(href);
 }
 
-export function VenueShell({ children }: { children: React.ReactNode }) {
+export function VenueShell({
+  children,
+  unreadNotifications = 0,
+  pendingInvitations = 0,
+}: {
+  children: React.ReactNode;
+  unreadNotifications?: number;
+  /** Responses the venue hasn't seen yet (accepted/declined since last visit). */
+  pendingInvitations?: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -80,8 +94,14 @@ export function VenueShell({ children }: { children: React.ReactNode }) {
                 className={cn("size-4.5", active ? "text-violet-400" : "text-ink-500")}
               />
               {item.label}
-              {active && (
-                <span className="ml-auto size-1.5 rounded-full bg-violet-400" aria-hidden />
+              {"badge" in item && pendingInvitations > 0 ? (
+                <span className="ml-auto rounded-full bg-violet-600 px-1.5 text-[11px] font-semibold text-cream-50">
+                  {pendingInvitations}
+                </span>
+              ) : (
+                active && (
+                  <span className="ml-auto size-1.5 rounded-full bg-violet-400" aria-hidden />
+                )
               )}
             </Link>
           );
@@ -134,6 +154,9 @@ export function VenueShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 text-sm text-ink-500">
             <Store className="size-4 text-violet-600" />
             <span className="font-medium text-ink-800">Venue dashboard</span>
+          </div>
+          <div className="ml-auto">
+            <NotificationBell href="/venue/dashboard/notifications" unread={unreadNotifications} />
           </div>
         </header>
 

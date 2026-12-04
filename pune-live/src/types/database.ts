@@ -264,3 +264,135 @@ export interface OnboardingPayload {
     reason: string | null;
   }[];
 }
+
+// ---------------------------------------------------------------------------
+// Discovery, invitations and notifications (migration 20261205000001)
+// ---------------------------------------------------------------------------
+
+/** Row of public.discoverable_events — artist-safe event fields only. */
+export interface DiscoverableEvent {
+  id: string;
+  title: string;
+  event_type: EventType;
+  event_date: string;
+  start_time: string;
+  end_time: string;
+  locality: string;
+  preferred_genres: string[];
+  preferred_formats: PerformanceFormat[];
+  budget_min: number | null;
+  budget_max: number | null;
+  performance_duration_minutes: number | null;
+  sound_setup: string | null;
+  additional_requirements: string | null;
+  status: EventRequestStatus;
+  created_at: string;
+  venue_name: string;
+  venue_type: VenueType;
+  venue_locality: string;
+}
+
+/** Row of public.discoverable_artists — verified, public fields only. */
+export interface DiscoverableArtist {
+  id: string;
+  act_name: string;
+  act_type: ActType;
+  bio: string | null;
+  base_location: string | null;
+  base_latitude: number | null;
+  base_longitude: number | null;
+  travel_radius_km: number | null;
+  minimum_fee: number | null;
+  maximum_fee: number | null;
+  performance_duration_minutes: number | null;
+  performance_formats: PerformanceFormat[];
+  equipment_provided: string[];
+  verified_at: string | null;
+  genres: string[];
+  cover_storage_path: string | null;
+  portfolio_count: number;
+}
+
+export type InvitationStatus =
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "withdrawn"
+  | "expired";
+
+export interface ConflictDetails {
+  kind: "blocked_date" | "unavailable_time_slot";
+  event_date: string;
+  timezone: string;
+}
+
+export interface EventInvitation {
+  id: string;
+  event_request_id: string;
+  venue_id: string;
+  artist_profile_id: string;
+  status: InvitationStatus;
+  availability_conflict: boolean;
+  conflict_details: ConflictDetails | null;
+  message: string | null;
+  invited_by: string | null;
+  invited_at: string;
+  responded_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Row of public.artist_invitation_inbox. */
+export interface ArtistInvitationInboxRow {
+  id: string;
+  status: InvitationStatus;
+  availability_conflict: boolean;
+  message: string | null;
+  invited_at: string;
+  responded_at: string | null;
+  event_request_id: string;
+  event_title: string;
+  event_type: EventType;
+  event_date: string;
+  start_time: string;
+  end_time: string;
+  event_address: string;
+  event_locality: string;
+  budget_min: number | null;
+  budget_max: number | null;
+  preferred_formats: PerformanceFormat[];
+  preferred_genres: string[];
+  performance_duration_minutes: number | null;
+  sound_setup: string | null;
+  event_status: EventRequestStatus;
+  venue_name: string;
+  venue_type: VenueType;
+  is_past: boolean;
+}
+
+export type NotificationType =
+  | "invitation_received"
+  | "invitation_accepted"
+  | "invitation_declined"
+  | "invitation_withdrawn";
+
+export interface AppNotification {
+  id: string;
+  recipient_id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  event_request_id: string | null;
+  invitation_id: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export type SendInvitationOutcome = "sent" | "already_invited" | "not_eligible";
+
+export interface SendInvitationResultRow {
+  artist_id: string;
+  invitation_id: string | null;
+  outcome: SendInvitationOutcome;
+  availability_conflict: boolean;
+}

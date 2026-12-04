@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { CalendarDays, Inbox, Music2, ShieldAlert, UserRound } from "lucide-react";
+import { CalendarSearch, CheckCircle2, Inbox, Music2, ShieldAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,12 +42,6 @@ const STATUS_META: Record<
   },
 };
 
-const stats = [
-  { label: "Upcoming gigs", value: "0", icon: CalendarDays },
-  { label: "Booking requests", value: "0", icon: Inbox },
-  { label: "Profile views", value: "—", icon: UserRound },
-];
-
 export default async function DashboardOverviewPage() {
   await connection();
   const supabase = await createClient();
@@ -64,6 +58,26 @@ export default async function DashboardOverviewPage() {
     : { data: null };
 
   const profile = artist as ArtistProfile | null;
+
+  const [{ count: pendingCount }, { count: acceptedCount }, { count: openEvents }] =
+    await Promise.all([
+      supabase
+        .from("artist_invitation_inbox")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending")
+        .eq("is_past", false),
+      supabase
+        .from("artist_invitation_inbox")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "accepted"),
+      supabase.from("discoverable_events").select("id", { count: "exact", head: true }),
+    ]);
+
+  const stats = [
+    { label: "Invitations awaiting you", value: pendingCount ?? 0, icon: Inbox, href: "/artist/dashboard/invitations" },
+    { label: "Accepted invitations", value: acceptedCount ?? 0, icon: CheckCircle2, href: "/artist/dashboard/invitations?tab=accepted" },
+    { label: "Open events in Pune", value: openEvents ?? 0, icon: CalendarSearch, href: "/artist/dashboard/events" },
+  ];
   const status = profile ? STATUS_META[profile.verification_status] : null;
 
   const completeness = profile
@@ -131,7 +145,8 @@ export default async function DashboardOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((stat) => (
-          <Card key={stat.label}>
+          <Link key={stat.label} href={stat.href} className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
+          <Card className="h-full transition-colors hover:border-violet-200">
             <CardContent className="flex items-center gap-4 p-5">
               <span className="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
                 <stat.icon className="size-5" />
@@ -144,6 +159,7 @@ export default async function DashboardOverviewPage() {
               </div>
             </CardContent>
           </Card>
+          </Link>
         ))}
       </div>
 
@@ -173,11 +189,18 @@ export default async function DashboardOverviewPage() {
         </Card>
       )}
 
-      <EmptyState
-        icon={CalendarDays}
-        title="No gigs yet"
-        description="Once venues send booking requests, they'll appear here. Finish your profile to get discovered faster."
-      />
+      {(pendingCount ?? 0) === 0 && (
+        <EmptyState
+          icon={CalendarSearch}
+          title="Find your next gig"
+          description="Browse open event requests from Pune venues. Venues can also discover you and send invitations directly."
+          action={
+            <Button asChild className="mt-2">
+              <Link href="/artist/dashboard/events">Discover events</Link>
+            </Button>
+          }
+        />
+      )}
     </div>
   );
 }

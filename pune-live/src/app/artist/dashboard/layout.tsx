@@ -43,5 +43,25 @@ export default async function ArtistDashboardLayout({
     redirect("/artist/onboarding");
   }
 
-  return <DashboardShell>{children}</DashboardShell>;
+  const [{ count: unread }, { count: pendingInvites }] = await Promise.all([
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("recipient_id", user.id)
+      .is("read_at", null),
+    supabase
+      .from("artist_invitation_inbox")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .eq("is_past", false),
+  ]);
+
+  return (
+    <DashboardShell
+      unreadNotifications={unread ?? 0}
+      pendingInvitations={pendingInvites ?? 0}
+    >
+      {children}
+    </DashboardShell>
+  );
 }

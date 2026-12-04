@@ -6,8 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarClock,
   CalendarDays,
+  CalendarSearch,
   LayoutDashboard,
   LogOut,
+  MailOpen,
   Menu,
   User,
   X,
@@ -15,15 +17,18 @@ import {
 
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "@/features/notifications/notification-list";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
 const navItems = [
   { href: "/artist/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/artist/dashboard/availability", label: "Availability", icon: CalendarClock },
+  { href: "/artist/dashboard/events", label: "Discover Events", icon: CalendarSearch },
+  { href: "/artist/dashboard/invitations", label: "Invitations", icon: MailOpen, badge: "invitations" },
   { href: "/artist/dashboard/bookings", label: "Bookings", icon: CalendarDays },
+  { href: "/artist/dashboard/availability", label: "Availability", icon: CalendarClock },
   { href: "/artist/dashboard/profile", label: "Profile", icon: User },
-];
+] as const;
 
 function isActive(pathname: string, href: string) {
   if (href === "/artist/dashboard") {
@@ -32,7 +37,15 @@ function isActive(pathname: string, href: string) {
   return pathname.startsWith(href);
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  children,
+  unreadNotifications = 0,
+  pendingInvitations = 0,
+}: {
+  children: React.ReactNode;
+  unreadNotifications?: number;
+  pendingInvitations?: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -81,8 +94,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 className={cn("size-4.5", active ? "text-violet-400" : "text-ink-500")}
               />
               {item.label}
-              {active && (
-                <span className="ml-auto size-1.5 rounded-full bg-violet-400" aria-hidden />
+              {"badge" in item && pendingInvitations > 0 ? (
+                <span className="ml-auto rounded-full bg-violet-600 px-1.5 text-[11px] font-semibold text-cream-50">
+                  {pendingInvitations}
+                </span>
+              ) : (
+                active && (
+                  <span className="ml-auto size-1.5 rounded-full bg-violet-400" aria-hidden />
+                )
               )}
             </Link>
           );
@@ -137,6 +156,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </button>
           <div className="flex items-center gap-2 text-sm text-ink-500">
             <span className="font-medium text-ink-800">Artist dashboard</span>
+          </div>
+          <div className="ml-auto">
+            <NotificationBell href="/artist/dashboard/notifications" unread={unreadNotifications} />
           </div>
         </header>
 
