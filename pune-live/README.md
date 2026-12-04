@@ -191,6 +191,35 @@ The `profiles_guard_role` trigger permits this only when executed by an
 existing admin or via a privileged DB session (e.g. the SQL editor), so it
 cannot be done from the app.
 
+## Discovery & invitations (Milestone 3C–3F)
+
+Migration `20261205000001_discovery_invitations.sql` (additive) adds:
+
+| Object | Purpose |
+| --- | --- |
+| `discoverable_events` view | Artist-only event feed: `submitted` / `matching` / `reviewing`, today or later (Asia/Kolkata). Venue name + locality only — no contact details or street address. |
+| `discoverable_artists` view | Venue-only directory of **verified** artists with genre names and a cover image path. |
+| `event_artist_conflicts()` | For a venue's **own** event: which artists marked the date unavailable. Boolean + kind only, never the private reason. |
+| `event_invitations` table | One active (`pending`/`accepted`) invite per event + artist. State machine enforced by trigger. Clients can read their own rows; all writes go through the RPCs below. |
+| `send_event_invitations()` / `respond_to_invitation()` / `withdraw_invitation()` / `expire_past_invitations()` | Guarded `SECURITY DEFINER` functions that re-derive identity from `auth.uid()`. |
+| `notifications` table | In-app notifications. Recipients can only read, mark read, or delete their own. |
+| `artist_invitation_inbox` view | What an artist sees about their invitations (event address, no venue contact). |
+
+Invitation transitions: `pending → accepted | declined | withdrawn | expired`, `accepted → withdrawn`; everything else is terminal.
+
+Availability: a blocked date **never** prevents an invitation. The venue must acknowledge
+"Marked unavailable for this date" before sending; the artist must explicitly confirm before
+accepting. Accepting is **not** a booking, does not change the event status and does not remove
+the artist's blocked date.
+
+Routes: `/artist/dashboard/events`, `/artist/dashboard/events/[id]`, `/artist/dashboard/invitations`,
+`/artist/dashboard/notifications`, `/venue/dashboard/artists`, `/venue/dashboard/artists/[id]`,
+`/venue/dashboard/events/[id]/invite`, `/venue/dashboard/invitations`, `/venue/dashboard/notifications`.
+
+Email/WhatsApp are not wired up — notifications are in-app only.
+
+Run `npm run typecheck` (generates Next route types, then runs `tsc`).
+
 ## Notes
 
 - Server Components are the default; Client Components are used only where
